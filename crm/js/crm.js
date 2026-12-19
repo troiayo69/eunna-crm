@@ -172,8 +172,9 @@ async function nuevoCliente(datos) {
 let saliendo = null; // función que indica si hay cambios sin guardar
 window.addEventListener('beforeunload', e => { if (saliendo && saliendo()) { e.preventDefault(); e.returnValue = ''; } });
 
-onAuthStateChanged(auth, u => {
+onAuthStateChanged(auth, async u => {
   if (u && ADMINS.includes(u.email)) {
+    await u.reload().catch(() => {}); // pedir el estado real de verificación al servidor
     if (!u.emailVerified) {
       sendEmailVerification(u).catch(() => {});
       mostrarLogin('Revisa tu correo: te hemos enviado un enlace para verificar la cuenta. Luego vuelve a entrar.');
