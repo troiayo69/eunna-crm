@@ -1216,6 +1216,10 @@ async function vConfig() {
     <label class="chk" style="margin-bottom:10px"><input type="checkbox" name="equipo_centrado"> Que salga en el centro de la página en la web</label>
     <div id="equipo"></div><button class="btn sm" id="eq-add">${ico('plus')} Añadir persona</button>
     <input type="file" id="cfg-file" accept="image/*" hidden>
+    <div class="sec">Importar de la web antigua</div>
+    <p class="muted" style="margin:0 0 10px">Da de alta en el CRM los inmuebles de www.e-unna.com (los destacados, en portada y con estrella, y la ref. 4375 sin destacar) con sus datos y fotos, publicados en la web. Los que ya estén en el CRM (misma referencia) no se tocan.</p>
+    <button class="btn" id="imp-eunna">${ico('upload')} Importar inmuebles de e-unna.com</button>
+    <div class="muted" id="imp-estado" style="margin-top:8px;white-space:pre-line"></div>
   </div>`;
   const box = $('#cfg'); rellenar(box, c);
   const file = $('#cfg-file'); let destino = null;
@@ -1245,6 +1249,7 @@ async function vConfig() {
   };
   enlazarLista('#equipo', equipo, pintarEquipo);
   $('#eq-add').onclick = () => { equipo.push({nombre: '', cargo: 'Agente Inmobiliario', ciudad: 'Valencia', foto: ''}); pintarEquipo(); };
+  $('#imp-eunna').onclick = () => importarEunna($('#imp-eunna'), $('#imp-estado'));
   $('#save').onclick = async () => {
     const d = recoger(box);
     for (const k of ['hero_imagen', 'banner_venta', 'banner_nosotros', 'banner_servicios', 'banner_contacto']) d[k] = c[k] || '';
@@ -1256,4 +1261,53 @@ async function vConfig() {
       toast('Configuración guardada ✓');
     } catch (e) { toast(e.message, 1); }
   };
+}
+
+/* Importación de inmuebles de www.e-unna.com (Mobilia), datos en crm/importar/destacados_eunna.json.
+   Las fotos se copian a Storage; si el navegador no puede descargarlas de Mobilia, se guarda su enlace. */
+async function importarEunna(btn, estado) {
+  const log = t => { estado.textContent += (estado.textContent ? '\n' : '') + t; };
+  let lista;
+  try { lista = await (await fetch('importar/destacados_eunna.json', {cache: 'no-cache'})).json(); }
+  catch (e) { return toast('No se pudo leer la lista de inmuebles a importar', 1); }
+  if (!(await confirmar(`Se van a importar ${lista.length} inmuebles de e-unna.com con sus fotos (${lista.map(i => i.ref).join(', ')}). Tarda unos minutos: no cierres la página.`, 'Importar'))) return;
+  btn.disabled = true; estado.textContent = '';
+  const existentes = new Set((await leer('inmuebles')).map(i => String(i.ref ?? '').trim()));
+  let copiarFotos = true;
+  for (const src of lista) {
+    const ref = String(src.ref);
+    if (existentes.has(ref)) { log(`Ref. ${ref}: ya estaba en el CRM, no se toca.`); continue; }
+    try {
+      const {fotos_origen = [], ...datos} = src;
+      const id = await nextId('inmuebles');
+      const inm = {...datos, id, alta: ahora(), modificado: ahora(), fotos: [], agente: agente()};
+      await setDoc(docRef('inmuebles', id), inm);
+      let subidas = 0;
+      for (const [k, url] of fotos_origen.entries()) {
+        btn.textContent = `Ref. ${ref}: foto ${k + 1} de ${fotos_origen.length}…`;
+        let nombre = null;
+        if (copiarFotos) {
+          try {
+            const r = await fetch(url);
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            const blob = await r.blob();
+            nombre = `${ref}_${url.split('/').pop().replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+            await uploadBytes(sref(storage, 'fotos/' + nombre), blob, {contentType: blob.type.startsWith('image/') ? blob.type : 'image/jpeg'});
+            subidas++;
+          } catch (e) {
+            nombre = null;
+            if (e instanceof TypeError) copiarFotos = false; // Mobilia no deja descargarlas desde el navegador: se enlazan
+          }
+        }
+        inm.fotos.push(nombre || url);
+      }
+      await setDoc(docRef('inmuebles', id), {fotos: inm.fotos}, {merge: true});
+      await sincronizarWeb(inm);
+      existentes.add(ref);
+      const enl = inm.fotos.length - subidas;
+      log(`Ref. ${ref}: creado con ${inm.fotos.length} fotos (${subidas} copiadas al CRM${enl ? `, ${enl} enlazadas a la web antigua` : ''}).`);
+    } catch (e) { log(`Ref. ${ref}: error, ${e.message}`); }
+  }
+  btn.disabled = false; btn.innerHTML = `${ico('upload')} Importar inmuebles de e-unna.com`;
+  toast('Importación terminada');
 }
