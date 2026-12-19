@@ -16,7 +16,7 @@ const ORIGENES = ['', 'Web', 'Idealista', 'Fotocasa', 'Teléfono', 'Oficina', 'C
 const CERTS = ['', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'En trámite', 'Exento'];
 const EST_DEM = ['En proceso', 'Visitando', 'Negociando', 'Cerrada', 'Descartada'];
 const CAMPOS_WEB = ['ref', 'titulo', 'tipo', 'estado', 'en_venta', 'en_alquiler', 'en_traspaso', 'precio_venta', 'precio_alquiler', 'precio_traspaso', 'portada', 'destacado', 'exclusiva', 'etiqueta', 'etiqueta_color', 'provincia', 'poblacion', 'zona', 'planta', 'm2_construidos', 'm2_utiles', 'habitaciones', 'banos', 'anio', 'ascensor', 'garaje', 'terraza', 'piscina', 'aire', 'trastero', 'balcon', 'cert_energetica', 'descripcion'];
-const CLAVES_WEB = ['empresa', 'telefono', 'email', 'direccion', 'cp_ciudad', 'equipo', 'servicios', 'hero_imagen', 'hero_titulo', 'hero_subtitulo', 'hero_ref', 'banner_venta', 'banner_equipo'];
+const CLAVES_WEB = ['empresa', 'telefono', 'email', 'direccion', 'cp_ciudad', 'equipo', 'servicios', 'hero_imagen', 'hero_titulo', 'hero_subtitulo', 'banner_venta', 'banner_equipo'];
 const NOMBRES = {'troiayo@gmail.com': 'César'}; // nombre que aparece en los comentarios; si falta, se usa el correo
 
 /* ---------- iconos ---------- */
@@ -1204,7 +1204,6 @@ async function vConfig() {
     <div class="form">
       <label class="f c2">Título grande<input name="hero_titulo"></label>
       <label class="f">Subtítulo (naranja)<input name="hero_subtitulo"></label>
-      <label class="f">Ref. del botón “Ampliar información”<input name="hero_ref"></label>
       <div class="c2">${imgPick('hero_imagen', 'Imagen de portada')}</div>
       <div class="c2"></div>
       <div class="c2">${imgPick('banner_venta', 'Banner página Venta')}</div>
