@@ -412,8 +412,6 @@ const COLS_INM = [
   {k: 'm2u', l: 'M. Útil', num: 1, td: i => m2(i.m2_utiles)},
   {k: 'm2t', l: 'M. Terrazas', num: 1, td: i => m2(i.m2_terrazas)},
   {k: 'venta', l: 'Venta', def: 1, num: 1, td: i => i.en_venta ? eur(i.precio_venta) : ''},
-  {k: 'alquiler', l: 'Alquiler', def: 1, num: 1, td: i => i.en_alquiler ? eur(i.precio_alquiler) : ''},
-  {k: 'traspaso', l: 'Traspaso', num: 1, td: i => i.en_traspaso ? eur(i.precio_traspaso) : ''},
   {k: 'comunidad', l: 'Comunidad', num: 1, td: i => eur(i.gastos_comunidad)},
   {k: 'ibi', l: 'IBI', num: 1, td: i => eur(i.ibi)},
   {k: 'basuras', l: 'Basuras', num: 1, td: i => eur(i.basuras)},
@@ -454,7 +452,7 @@ async function vInmuebles() {
     <a class="btn pri" href="#/inmueble/nuevo">${ico('plus')} Nuevo</a></div>
   <div class="card"><div class="toolbar">
     <input id="f-q" placeholder="Ref., alias, población, dirección…" style="width:280px" value="${esc(filtrosInm.q)}">
-    <select id="f-op"><option value="">Venta / alquiler / traspaso</option><option value="en_venta">En venta</option><option value="en_alquiler">En alquiler</option><option value="en_traspaso">En traspaso</option></select>
+    <select id="f-op"><option value="">En venta o no</option><option value="en_venta">En venta</option></select>
     <select id="f-estado"><option value="">Todos los estados</option>${opts(ESTADOS)}</select>
     <select id="f-tipo"><option value="">Todos los tipos</option>${opts(TIPOS)}</select>
     <span class="sp"></span><span class="muted">Muestra hasta 500 inmuebles</span>
