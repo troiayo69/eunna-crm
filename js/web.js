@@ -148,10 +148,14 @@ export function tarjeta(i, op = 'venta') {
   return `<a class="pcard" href="inmueble.html?ref=${i.ref}" data-fotos='${esc(JSON.stringify(fotos))}' data-k="0">
     <div class="img">${fotos.length ? `<img src="${foto(fotos[0])}" alt="${esc(i.titulo || '')}" loading="lazy">` : '<div class="noimg">Fotografías próximamente</div>'}
       ${i.exclusiva || i.destacado ? `<div class="corner" title="${i.exclusiva ? 'Exclusiva' : 'Destacado'}">${SVG.star}</div>` : ''}
+      ${etiquetaWeb(i)}
       ${fotos.length > 1 ? '<button class="arr l" data-d="-1">‹</button><button class="arr r" data-d="1">›</button>' : ''}
       <div class="strip"><span>Ref. ${i.ref}</span>${i.m2_construidos ? `<span>${SVG.m2}${num(i.m2_construidos)} m²</span>` : ''}${i.habitaciones ? `<span>${SVG.bed}${i.habitaciones}</span>` : ''}${i.banos ? `<span>${SVG.bath}${i.banos}</span>` : ''}</div></div>
     <div class="body"><h3>${esc(i.titulo || (i.tipo + ' en ' + i.poblacion))}</h3>${corto}<div class="price">${precioDe(i, op)}</div></div></a>`;
 }
+
+// Etiqueta promocional (VENDIDO, RESERVADO...) elegida en el CRM.
+export const etiquetaWeb = i => i.etiqueta ? `<div class="etiq" style="background:${/^#[0-9a-f]{6}$/i.test(i.etiqueta_color || '') ? i.etiqueta_color : '#888'}">${esc(i.etiqueta)}</div>` : '';
 
 export function activarCarruseles(root = document) {
   root.addEventListener('click', e => {

@@ -15,7 +15,7 @@ const GRUPOS = ['Comprador', 'Inquilino', 'Inversor', 'Vendedor', 'Arrendador', 
 const ORIGENES = ['', 'Web', 'Idealista', 'Fotocasa', 'Teléfono', 'Oficina', 'Cartel', 'Referido', 'Otro'];
 const CERTS = ['', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'En trámite', 'Exento'];
 const EST_DEM = ['En proceso', 'Visitando', 'Negociando', 'Cerrada', 'Descartada'];
-const CAMPOS_WEB = ['ref', 'titulo', 'tipo', 'estado', 'en_venta', 'en_alquiler', 'en_traspaso', 'precio_venta', 'precio_alquiler', 'precio_traspaso', 'destacado', 'exclusiva', 'provincia', 'poblacion', 'zona', 'planta', 'm2_construidos', 'm2_utiles', 'habitaciones', 'banos', 'anio', 'ascensor', 'garaje', 'terraza', 'piscina', 'aire', 'trastero', 'balcon', 'cert_energetica', 'descripcion'];
+const CAMPOS_WEB = ['ref', 'titulo', 'tipo', 'estado', 'en_venta', 'en_alquiler', 'en_traspaso', 'precio_venta', 'precio_alquiler', 'precio_traspaso', 'destacado', 'exclusiva', 'etiqueta', 'etiqueta_color', 'provincia', 'poblacion', 'zona', 'planta', 'm2_construidos', 'm2_utiles', 'habitaciones', 'banos', 'anio', 'ascensor', 'garaje', 'terraza', 'piscina', 'aire', 'trastero', 'balcon', 'cert_energetica', 'descripcion'];
 const CLAVES_WEB = ['empresa', 'telefono', 'email', 'direccion', 'cp_ciudad', 'equipo', 'servicios', 'hero_imagen', 'hero_titulo', 'hero_subtitulo', 'hero_ref', 'banner_venta', 'banner_equipo'];
 const NOMBRES = {'troiayo@gmail.com': 'César'}; // nombre que aparece en los comentarios; si falta, se usa el correo
 
@@ -85,7 +85,7 @@ function toast(msg, err) {
   $('#toasts').appendChild(t); setTimeout(() => t.remove(), err ? 5000 : 2600);
 }
 function modal(html, onReady) {
-  $('#modal-body').innerHTML = html; $('#modal').classList.add('on'); pintarIconos($('#modal'));
+  $('#modal .modal').classList.remove('wide'); $('#modal-body').innerHTML = html; $('#modal').classList.add('on'); pintarIconos($('#modal'));
   onReady && onReady($('#modal-body'));
 }
 const cerrarModal = () => $('#modal').classList.remove('on');
@@ -333,6 +333,46 @@ function selectorCliente(box, claveId, onPick) {
 /* ======================================================================
    INMUEBLES
    ====================================================================== */
+// Etiquetas promocionales (VENDIDO, RESERVADO...): lista editable en config/etiquetas.
+const ETIQ_DEF = [{texto: 'VENDIDO', color: '#e60000'}, {texto: 'RESERVADO', color: '#4cae3c'}, {texto: 'OPORTUNIDAD', color: '#3a87ad'}, {texto: 'NEGOCIANDO', color: '#d4c61a'}];
+const colorOk = c => /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#888888';
+let etiquetas = null;
+async function cargarEtiquetas() {
+  if (etiquetas) return etiquetas;
+  try { const d = (await getDoc(docRef('config', 'etiquetas'))).data(); etiquetas = Array.isArray(d?.lista) ? d.lista : null; } catch (e) {}
+  if (!etiquetas) etiquetas = ETIQ_DEF.map(x => ({...x}));
+  return etiquetas;
+}
+const guardarEtiquetas = () => setDoc(docRef('config', 'etiquetas'), {lista: etiquetas, modificado: ahora()});
+// Ventana para gestionar la lista. onCambio se llama al cerrarla.
+function gestionarEtiquetas(onCambio) {
+  const pintar = b => {
+    b.innerHTML = `<h3>Listado de textos promocionales</h3>
+      <table class="tbl etiq"><thead><tr><th>Cartel</th><th>Color</th><th style="width:90px;text-align:right"><button class="btn sm" data-add title="Añadir">${ico('plus')}</button></th></tr></thead><tbody>
+      ${etiquetas.map((e, k) => `<tr data-k="${k}"><td><input data-f="texto" value="${esc(e.texto)}" maxlength="30"></td><td><input type="color" data-f="color" value="${colorOk(e.color)}"></td>
+        <td style="text-align:right"><button class="btn sm danger" data-del="${k}" title="Eliminar">${ico('trash')}</button></td></tr>`).join('') || '<tr><td colspan="3" class="muted">Sin etiquetas</td></tr>'}
+      </tbody></table>
+      <div class="acts"><button class="btn" data-cerrar>Cerrar</button><button class="btn pri" data-ok>${ico('save')} Guardar</button></div>`;
+    pintarIconos(b);
+    const leerFilas = () => $$('tr[data-k]', b).forEach(tr => { const e = etiquetas[tr.dataset.k]; e.texto = $('[data-f=texto]', tr).value.trim().toUpperCase(); e.color = colorOk($('[data-f=color]', tr).value); });
+    $('[data-add]', b).onclick = () => { leerFilas(); etiquetas.push({texto: '', color: '#3a87ad'}); pintar(b); $$('[data-f=texto]', b).pop().focus(); };
+    $$('[data-del]', b).forEach(x => x.onclick = () => { leerFilas(); etiquetas.splice(Number(x.dataset.del), 1); pintar(b); });
+    $('[data-cerrar]', b).onclick = async () => { etiquetas = null; await cargarEtiquetas(); cerrarModal(); onCambio && onCambio(); };
+    $('[data-ok]', b).onclick = async () => {
+      leerFilas(); etiquetas = etiquetas.filter(e => e.texto);
+      try { await guardarEtiquetas(); toast('Etiquetas guardadas'); cerrarModal(); onCambio && onCambio(); } catch (e) { toast(e.message, 1); }
+    };
+  };
+  modal('', b => { $('#modal .modal').classList.add('wide'); pintar(b); });
+}
+// Agentes: el equipo de Configuración (Nuestro equipo) y los usuarios con nombre en NOMBRES.
+async function cargarAgentes() {
+  let eq = [];
+  try { const g = (await getDoc(docRef('config', 'general'))).data() || {}; eq = (g.equipo || []).map(p => (p.nombre || '').trim()); } catch (e) {}
+  return [...new Set([...Object.values(NOMBRES), ...eq].filter(Boolean))];
+}
+const etiqBadge = (t, c) => t ? `<span class="etiq-badge" style="background:${colorOk(c)}">${esc(t)}</span>` : '';
+
 // Columnas del listado de inmuebles. "def" = visible por defecto.
 const si = v => v ? '<span class="badge ok">Sí</span>' : '';
 const m2 = v => v ? num(v) + ' m²' : '';
@@ -347,8 +387,10 @@ const COLS_INM = [
   {k: 'zona', l: 'Zona', td: i => esc(i.zona || '')},
   {k: 'direccion', l: 'Dirección', def: 1, td: i => esc(i.direccion || '')},
   {k: 'alias', l: 'Alias', def: 1, td: i => i.alias ? `<a href="#/inmueble/${i.id}">${esc(i.alias)}</a>` : ''},
+  {k: 'agente', l: 'Agente', td: i => esc(i.agente || '')},
   {k: 'propietario', l: 'Propietario', def: 1, td: i => { const c = cacheCli.get(i.propietario_id); return c ? `<a href="#/cliente/${c.id}">${esc(c.nombre)}</a>` : ''; }},
   {k: 'calificacion', l: 'Calificación', def: 1, td: i => estrellas(i.calificacion || 5)},
+  {k: 'ref_catastral', l: 'Ref. catastral', td: i => esc(i.ref_catastral || '')},
   {k: 'cp', l: 'C.P.', td: i => esc(i.cp || '')},
   {k: 'planta', l: 'Planta', td: i => esc(i.planta ?? '')},
   {k: 'orientacion', l: 'Orientación', td: i => esc(i.orientacion || '')},
@@ -387,6 +429,7 @@ const COLS_INM = [
   {k: 'estado', l: 'Estado', def: 1, td: i => estadoBadge(i.estado)},
   {k: 'exclusiva', l: 'Exclusiva', td: i => si(i.exclusiva)},
   {k: 'destacado', l: 'Destacado', td: i => si(i.destacado)},
+  {k: 'etiqueta', l: 'Etiqueta', td: i => etiqBadge(i.etiqueta, i.etiqueta_color)},
   {k: 'web', l: 'Web', td: i => i.publicar_web ? '<span class="badge ok">Sí</span>' : '<span class="badge grey">No</span>'},
 ];
 const COLS_INM_DEF = COLS_INM.filter(c => c.def).map(c => c.k);
@@ -487,13 +530,14 @@ async function vInmuebles() {
 }
 function enlazarFilas(root) { $$('[data-go]', root).forEach(tr => tr.onclick = e => { if (!e.target.closest('a,button,input')) location.hash = tr.dataset.go; }); }
 
-const INM_TABS = [['principal', 'Principal'], ['web', 'Web'], ['datos', 'Características'], ['localizacion', 'Localización'], ['fotos', 'Fotos'], ['comentarios', 'Comentarios']];
+const INM_TABS = [['principal', 'Principal'], ['datos', 'Características'], ['localizacion', 'Localización'], ['fotos', 'Fotos'], ['comentarios', 'Comentarios'], ['web', 'Web']];
 async function vInmueble(id, tabIni) {
   const nuevo = !id;
   const i = nuevo ? {tipo: 'Piso', estado: 'Disponible', en_venta: 1, provincia: 'Valencia', poblacion: 'Valencia', fotos: []} : await leerUno('inmuebles', id);
   if (!i) throw new Error('No existe el inmueble ' + id);
   i.fotos = i.fotos || [];
   i.calificacion = i.calificacion || 5; // sin calificar = máxima
+  i.mapa_web = i.mapa_web || 'ocultar';
   const prop = await leerUno('clientes', i.propietario_id);
   const ncom = nuevo ? 0 : (await leer('comentarios', where('entidad', '==', 'inmueble'), where('entidad_id', '==', id))).length;
   const f = {
@@ -534,24 +578,29 @@ async function vInmueble(id, tabIni) {
       ${f.eur('gastos_comunidad', 'Gastos de comunidad / mes')}
       ${f.eur('ibi', 'I.B.I. / año')}
       <div class="f c2 fgroup"><span>Basuras</span><div class="joined"><label class="euro"><input name="basuras" data-num inputmode="decimal" aria-label="Basuras"></label><input name="basuras_obs" placeholder="Observaciones" aria-label="Observaciones basuras"></div></div>
+      ${f.area('cargas', 'Cargas')}
+      ${f.area('gastos', 'Gastos')}
     </div>
     <div class="sec">Datos internos</div>
     <div class="form">
       ${f.txt('alias', 'Alias interno (no se publica)', 'c2')}
       <div class="f c2">Propietario
         <input type="hidden" name="propietario_id" data-num value="${i.propietario_id ?? ''}">
-        <div id="prop-box">${prop ? `<div class="match"><b style="flex:1">${esc(prop.nombre)}</b><span class="muted">${esc(prop.telefono || '')}</span><button type="button" class="btn sm" id="prop-quitar">Quitar</button></div>` : '<div class="muted">Sin propietario</div>'}</div>
+        <div id="prop-box"></div>
         <div id="prop-sel" hidden></div>
         <button type="button" class="btn sm" id="prop-cambiar">${prop ? 'Cambiar' : 'Elegir propietario'}</button>
       </div>
       <div class="f">Calificación<div data-stars-field="calificacion" data-value="${i.calificacion}" style="padding-top:5px"></div></div>
       ${f.area('notas_internas', 'Notas internas (no se publican)')}
     </div>
+    <div class="sec">Agentes actuales del inmueble</div>
+    <div class="form"><label class="f c2">Agente<select name="agente" id="agente-sel"></select></label></div>
   </div>
   <div class="tabpanel" id="tp-web" hidden>
     <div class="sec">Publicación</div>
     <div class="form">
       <div class="c4 inline">${f.chk('publicar_web', 'Publicar en la web')} ${f.chk('destacado', 'Destacado (portada)')} ${f.chk('exclusiva', 'Exclusiva')}</div>
+      <div class="f c2 fgroup"><span>Etiqueta promocional</span><div class="joined"><select name="etiqueta" id="etiq-sel" class="jsel"></select><button type="button" class="btn jbtn" id="etiq-gest" data-tip="Gestionar etiquetas" aria-label="Gestionar etiquetas">${ico('gear')}</button></div></div>
       ${f.txt('titulo', 'Título del anuncio (web)', 'c4')}
       ${f.area('descripcion', 'Descripción que verá el cliente en la web', 'c4')}
     </div>
@@ -566,7 +615,6 @@ async function vInmueble(id, tabIni) {
       <div class="f c2 fgroup"><span>Baños</span><div class="joined"><input name="banos" data-num inputmode="numeric" aria-label="Baños" class="jl"><input name="banos_obs" placeholder="Observaciones" aria-label="Observaciones baños"></div></div>
       <div class="f c2 fgroup"><span>Nº aseos</span><div class="joined"><input name="aseos" data-num inputmode="numeric" aria-label="Nº aseos" class="jl"><input name="aseos_obs" placeholder="Observaciones" aria-label="Observaciones nº aseos"></div></div>
       ${f.num('anio', 'Año construcción')}
-      ${f.txt('planta', 'Planta')}
       ${f.txt('orientacion', 'Orientación')}
       ${f.sel('cert_energetica', 'Certificado energético', CERTS)}
       <div class="c4 inline">${['ascensor|Ascensor', 'garaje|Garaje', 'terraza|Terraza', 'balcon|Balcón', 'piscina|Piscina', 'calefaccion|Calefacción', 'trastero|Trastero', 'planos|Tiene planos'].map(s => { const [k, l] = s.split('|'); return f.chk(k, l); }).join('')}</div>
@@ -597,7 +645,15 @@ async function vInmueble(id, tabIni) {
       <label class="f">Población<input name="poblacion" list="dl-pob"></label>
       ${f.txt('zona', 'Zona / barrio')}
       ${f.txt('direccion', 'Dirección (no se publica en la web)', 'c2')}
+      ${f.txt('numero', 'Número')}
+      ${f.txt('letra', 'Letra')}
       ${f.txt('cp', 'Código postal')}
+      ${f.txt('planta', 'Planta')}
+      ${f.txt('bloque', 'Bloque')}
+      ${f.txt('escalera', 'Escalera')}
+      ${f.txt('parcela', 'Parcela')}
+      ${f.txt('ref_catastral', 'Referencia catastral', 'c2')}
+      <label class="f"><span>Mapa web <span class="muted" style="font-weight:400;cursor:help" title="Qué se enseña en la web pública: nada, la zona aproximada o la ubicación exacta. De momento la web no muestra mapa; queda guardado para cuando lo tenga.">ⓘ</span></span><select name="mapa_web"><option value="ocultar">Ocultar mapa</option><option value="zona">Zona aproximada</option><option value="exacta">Ubicación exacta</option></select></label>
       <div class="f" style="justify-content:flex-end"><a class="btn" id="maps" target="_blank">${ico('globe')} Ver en Google Maps</a></div>
     </div>
   </div>
@@ -613,6 +669,13 @@ async function vInmueble(id, tabIni) {
   <div class="savebar" id="savebar"><span class="dirty-dot"></span><span class="muted" id="savemsg">${nuevo ? 'Rellena los datos y guarda' : 'Sin cambios'}</span><span class="sp"></span><button class="btn pri" id="save2">${ico('save')} Guardar</button></div>`;
 
   const formEl = app;
+  const etiqOpts = () => { const sel = $('#etiq-sel'), v = sel.value || i.etiqueta || '';
+    const lista = etiquetas.some(e => e.texto === v) || !v ? etiquetas : [...etiquetas, {texto: v, color: i.etiqueta_color}];
+    sel.innerHTML = '<option value="">Ninguna</option>' + lista.map(e => `<option>${esc(e.texto)}</option>`).join(''); sel.value = v; };
+  await cargarEtiquetas(); etiqOpts();
+  { const ags = await cargarAgentes(); if (nuevo && !i.agente) i.agente = agente(); if (i.agente && !ags.includes(i.agente)) ags.push(i.agente);
+    $('#agente-sel').innerHTML = '<option value="">Sin asignar</option>' + ags.map(a => `<option>${esc(a)}</option>`).join(''); }
+  $('#etiq-gest').onclick = () => gestionarEtiquetas(etiqOpts);
   rellenar(app, i);
   let dirty = false, propId = i.propietario_id ?? null;
   const marcar = () => { dirty = true; $('#savebar').classList.add('dirty'); $('#savemsg').textContent = 'Cambios sin guardar'; };
@@ -622,27 +685,43 @@ async function vInmueble(id, tabIni) {
   saliendo = () => dirty;
   const opbox = () => $$('[data-op]', app).forEach(b => b.classList.toggle('on', $(`[name=${b.dataset.op}]`, app).checked));
   opbox();
-  const maps = () => { const d = recoger(app); $('#maps').href = 'https://www.google.com/maps/search/' + encodeURIComponent([d.direccion, d.cp, d.poblacion, d.provincia].filter(Boolean).join(', ')); };
+  const maps = () => { const d = recoger(app); $('#maps').href = 'https://www.google.com/maps/search/' + encodeURIComponent([[d.direccion, d.numero].filter(Boolean).join(' '), d.cp, d.poblacion, d.provincia].filter(Boolean).join(', ')); };
   maps(); app.addEventListener('input', maps);
 
-  // propietario
+  // propietario: tabla con nombre, email (editable, se guarda en la ficha del cliente), teléfonos y contactos
+  let propCli = prop;
+  const pintarProp = () => {
+    const c = propCli;
+    $('#prop-box').innerHTML = !c ? '<div class="muted">Sin propietario</div>' : `<table class="tbl prop-tbl"><thead><tr><th>Nombre</th><th>Email</th><th>Teléfonos</th><th>Contactos</th><th></th></tr></thead><tbody><tr>
+      <td><a href="#/cliente/${c.id}">${esc(c.nombre)}</a></td>
+      <td><input type="email" id="prop-email" value="${esc(c.email || '')}" placeholder="Email del propietario" autocomplete="off"></td>
+      <td>${[c.telefono, c.telefono2].filter(Boolean).map(t => `<div><a href="tel:${telLimpio(t)}">${ico('phone')} ${esc(t)}</a></div>`).join('')}</td>
+      <td>${esc(c.contactos || c.contacto || '')}</td>
+      <td style="text-align:right"><button type="button" class="btn sm ghost danger" id="prop-quitar" title="Quitar propietario" aria-label="Quitar propietario">${ico('trash')}</button></td></tr></tbody></table>`;
+    pintarIconos($('#prop-box'));
+    $('#prop-cambiar').textContent = c ? 'Cambiar' : 'Elegir propietario';
+    if ($('#prop-quitar')) $('#prop-quitar').onclick = () => { propId = null; propCli = null; $('[name=propietario_id]', app).value = ''; pintarProp(); marcar(); };
+  };
+  pintarProp();
   $('#prop-cambiar').onclick = () => {
     const box = $('#prop-sel'); box.hidden = false;
-    selectorCliente(box, 'propietario', c => { propId = c.id; $('[name=propietario_id]', app).value = c.id; $('#prop-box').innerHTML = `<div class="match"><b style="flex:1">${esc(c.nombre)}</b><span class="muted">${esc(c.telefono || '')}</span></div>`; box.hidden = true; marcar(); });
+    selectorCliente(box, 'propietario', c => { propId = c.id; propCli = c; $('[name=propietario_id]', app).value = c.id; pintarProp(); box.hidden = true; marcar(); });
   };
-  if ($('#prop-quitar')) $('#prop-quitar').onclick = () => { propId = null; $('[name=propietario_id]', app).value = ''; $('#prop-box').innerHTML = '<div class="muted">Sin propietario</div>'; marcar(); };
 
   async function guardar() {
     const d = recoger(app);
     if (!d.ref || !String(d.ref).trim()) return toast('Pon la referencia del inmueble', 1);
     d.ref = String(d.ref).trim();
     d.propietario_id = propId;
+    d.etiqueta_color = d.etiqueta ? colorOk((etiquetas.find(e => e.texto === d.etiqueta) || {}).color || i.etiqueta_color) : null;
     d.modificado = ahora();
     try {
       let id_ = id;
       if (nuevo) { id_ = await nextId('inmuebles'); d.id = id_; d.alta = ahora(); d.fotos = []; }
       const datos = {...d, id: id_, fotos: nuevo ? [] : i.fotos};
       await setDoc(docRef('inmuebles', id_), datos, {merge: true});
+      const em = $('#prop-email')?.value.trim();
+      if (propCli && em !== undefined && em !== (propCli.email || '')) { await setDoc(docRef('clientes', propCli.id), {email: em, modificado: ahora()}, {merge: true}); propCli.email = em; cacheCli.delete(propCli.id); }
       await sincronizarWeb(datos);
       dirty = false; saliendo = null;
       if (nuevo) { toast('Inmueble creado. Ya puedes subir fotos.'); location.hash = `#/inmueble/${id_}/fotos`; }

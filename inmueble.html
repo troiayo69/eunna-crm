@@ -15,7 +15,7 @@
 <div class="wrap" id="main"><div class="noresults">Cargando…</div></div>
 <div id="site-footer"></div>
 <script type="module">
-import { cargarConfig, cabecera, pie, CFG, $, $$, qs, esc, eur, num, foto, inmueblePorRef, formHTML, formContacto } from './js/web.js';
+import { cargarConfig, cabecera, pie, CFG, $, $$, qs, esc, eur, num, foto, inmueblePorRef, formHTML, formContacto, etiquetaWeb } from './js/web.js';
 (async () => {
   await cargarConfig(); cabecera('venta'); pie();
   const ref = qs.get('ref');
@@ -32,7 +32,7 @@ import { cargarConfig, cabecera, pie, CFG, $, $$, qs, esc, eur, num, foto, inmue
     <div class="ficha"><div>
       <h1>${esc(i.titulo || (i.tipo + ' en ' + (i.poblacion || '')))}</h1>
       <div class="meta"><span>Ref. ${i.ref}</span><span>${esc(i.tipo || '')}</span><span>${esc([i.zona, i.poblacion].filter(Boolean).join(', '))}</span>${i.exclusiva ? '<span style="color:var(--orange);font-weight:700">EXCLUSIVA</span>' : ''}</div>
-      <div class="gal" id="gal">${fotos.length ? `<img id="gimg" src="${foto(fotos[0])}">${fotos.length > 1 ? '<button class="arr l" data-d="-1">‹</button><button class="arr r" data-d="1">›</button>' : ''}<span class="cnt" id="gcnt">1 / ${fotos.length}</span>` : '<div class="noresults" style="color:#bbb;padding-top:230px">Fotografías próximamente</div>'}</div>
+      <div class="gal" id="gal">${etiquetaWeb(i)}${fotos.length ? `<img id="gimg" src="${foto(fotos[0])}">${fotos.length > 1 ? '<button class="arr l" data-d="-1">‹</button><button class="arr r" data-d="1">›</button>' : ''}<span class="cnt" id="gcnt">1 / ${fotos.length}</span>` : '<div class="noresults" style="color:#bbb;padding-top:230px">Fotografías próximamente</div>'}</div>
       ${fotos.length > 1 ? `<div class="thumbs" id="thumbs">${fotos.map((f, k) => `<img src="${foto(f)}" data-k="${k}" class="${k ? '' : 'on'}" loading="lazy">`).join('')}</div>` : ''}
       ${feats.length ? `<div class="feats">${feats.map(([v, l]) => `<div><b>${esc(v)}</b><span>${l}</span></div>`).join('')}</div>` : ''}
       ${i.descripcion ? `<h2 class="h-sub">Descripción</h2><div class="desc">${esc(i.descripcion)}</div>` : ''}
