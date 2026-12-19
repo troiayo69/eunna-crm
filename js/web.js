@@ -117,7 +117,8 @@ export async function buscar(params) {
   }
   if (params.get('min')) l = l.filter(i => (i[campo] || 0) >= Number(params.get('min')));
   if (params.get('max')) l = l.filter(i => (i[campo] || 0) <= Number(params.get('max')));
-  if (params.get('destacado') === '1') l = l.filter(i => i.destacado === 1);
+  // Portada: casilla "Salir en portada". Los inmuebles guardados antes de existir siguen usando "Destacado".
+  if (params.get('portada') === '1') l = l.filter(i => (i.portada ?? i.destacado) === 1);
 
   const precio = i => i[campo] || 0;
   const orden = params.get('orden');
