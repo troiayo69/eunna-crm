@@ -15,7 +15,7 @@ const GRUPOS = ['Comprador', 'Inquilino', 'Inversor', 'Vendedor', 'Arrendador', 
 const ORIGENES = ['', 'Web', 'Idealista', 'Fotocasa', 'Teléfono', 'Oficina', 'Cartel', 'Referido', 'Otro'];
 const CERTS = ['', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'En trámite', 'Exento'];
 const EST_DEM = ['En proceso', 'Visitando', 'Negociando', 'Cerrada', 'Descartada'];
-const CAMPOS_WEB = ['ref', 'titulo', 'tipo', 'estado', 'en_venta', 'en_alquiler', 'en_traspaso', 'precio_venta', 'precio_alquiler', 'precio_traspaso', 'destacado', 'exclusiva', 'etiqueta', 'etiqueta_color', 'provincia', 'poblacion', 'zona', 'planta', 'm2_construidos', 'm2_utiles', 'habitaciones', 'banos', 'anio', 'ascensor', 'garaje', 'terraza', 'piscina', 'aire', 'trastero', 'balcon', 'cert_energetica', 'descripcion'];
+const CAMPOS_WEB = ['ref', 'titulo', 'tipo', 'estado', 'en_venta', 'en_alquiler', 'en_traspaso', 'precio_venta', 'precio_alquiler', 'precio_traspaso', 'portada', 'destacado', 'exclusiva', 'etiqueta', 'etiqueta_color', 'provincia', 'poblacion', 'zona', 'planta', 'm2_construidos', 'm2_utiles', 'habitaciones', 'banos', 'anio', 'ascensor', 'garaje', 'terraza', 'piscina', 'aire', 'trastero', 'balcon', 'cert_energetica', 'descripcion'];
 const CLAVES_WEB = ['empresa', 'telefono', 'email', 'direccion', 'cp_ciudad', 'equipo', 'servicios', 'hero_imagen', 'hero_titulo', 'hero_subtitulo', 'hero_ref', 'banner_venta', 'banner_equipo'];
 const NOMBRES = {'troiayo@gmail.com': 'César'}; // nombre que aparece en los comentarios; si falta, se usa el correo
 
@@ -413,6 +413,7 @@ const COLS_INM = [
   {k: 'estado', l: 'Estado', def: 1, td: i => estadoBadge(i.estado)},
   {k: 'exclusiva', l: 'Exclusiva', td: i => si(i.exclusiva)},
   {k: 'destacado', l: 'Destacado', td: i => si(i.destacado)},
+  {k: 'portada', l: 'Portada', td: i => si(i.portada ?? i.destacado)},
   {k: 'etiqueta', l: 'Etiqueta', td: i => etiqBadge(i.etiqueta, i.etiqueta_color)},
   {k: 'web', l: 'Web', td: i => i.publicar_web ? '<span class="badge ok">Sí</span>' : '<span class="badge grey">No</span>'},
 ];
@@ -522,6 +523,7 @@ async function vInmueble(id, tabIni) {
   i.fotos = i.fotos || [];
   i.calificacion = i.calificacion || 5; // sin calificar = máxima
   i.mapa_web = i.mapa_web || 'ocultar';
+  if (i.portada == null) i.portada = i.destacado ? 1 : 0; // antes "Destacado" también decidía la portada
   const prop = await leerUno('clientes', i.propietario_id);
   const ncom = nuevo ? 0 : (await leer('comentarios', where('entidad', '==', 'inmueble'), where('entidad_id', '==', id))).length;
   const f = {
@@ -583,7 +585,7 @@ async function vInmueble(id, tabIni) {
   <div class="tabpanel" id="tp-web" hidden>
     <div class="sec">Publicación</div>
     <div class="form">
-      <div class="c4 inline">${f.chk('publicar_web', 'Publicar en la web')} ${f.chk('destacado', 'Destacado (portada)')} ${f.chk('exclusiva', 'Exclusiva')}</div>
+      <div class="c4 inline">${f.chk('publicar_web', 'Publicar en la web')} ${f.chk('portada', 'Salir en portada')} ${f.chk('destacado', 'Destacado (estrella)')} ${f.chk('exclusiva', 'Exclusiva (estrella)')}</div>
       <div class="f c2 fgroup"><span>Etiqueta promocional</span><div class="joined"><select name="etiqueta" id="etiq-sel" class="jsel"></select><button type="button" class="btn jbtn" id="etiq-gest" data-tip="Gestionar etiquetas" aria-label="Gestionar etiquetas">${ico('gear')}</button></div></div>
       ${f.txt('titulo', 'Título del anuncio (web)', 'c4')}
       ${f.area('descripcion', 'Descripción que verá el cliente en la web', 'c4')}
