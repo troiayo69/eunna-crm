@@ -36,7 +36,7 @@ import { cargarConfig, cabecera, pie, CFG, $, foto, buscadorHorizontal, buscar, 
   await buscadorHorizontal($('#sb'));
   // el buscador va pegado abajo de la portada
   const form = $('#sb form'); hero.appendChild(form); $('#sb').remove();
-  let lista = await buscar(new URLSearchParams('op=venta&destacado=1'));
+  let lista = (await buscar(new URLSearchParams('op=venta&destacado=1'))).slice(0, 3);
   if (!lista.length) lista = (await buscar(new URLSearchParams('op=venta'))).slice(0, 3);
   $('#dest').innerHTML = lista.map(i => tarjeta(i)).join('') || '<div class="noresults">Próximamente nuevos inmuebles</div>';
   activarCarruseles($('#dest'));

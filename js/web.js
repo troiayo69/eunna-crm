@@ -67,8 +67,15 @@ export function pie() {
 let CACHE = null;
 async function publicados() {
   if (!CACHE) {
-    const s = await getDocs(collection(db, 'web_inmuebles'));
-    CACHE = s.docs.map(d => d.data());
+    let fb = [];
+    try { fb = (await getDocs(collection(db, 'web_inmuebles'))).docs.map(d => d.data()); } catch (e) {}
+    // Pisos reales destacados guardados en el propio GitHub (destacados.json), con fotos
+    // enlazadas, mientras no se migran los inmuebles reales a Firebase. Si un ref ya está
+    // en Firebase, manda el de Firebase.
+    let fijos = [];
+    try { fijos = await (await fetch('destacados.json', {cache: 'no-cache'})).json(); } catch (e) {}
+    const refs = new Set(fb.map(i => String(i.ref)));
+    CACHE = [...fb, ...fijos.filter(i => !refs.has(String(i.ref)))];
   }
   return CACHE;
 }
