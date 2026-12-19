@@ -82,7 +82,7 @@ async function publicados() {
     let fijos = [];
     try { fijos = await (await fetch('destacados.json', {cache: 'no-cache'})).json(); } catch (e) {}
     const refs = new Set(fb.map(i => String(i.ref)));
-    CACHE = [...fb, ...fijos.filter(i => !refs.has(String(i.ref)))];
+    CACHE = [...fb, ...fijos.filter(i => !refs.has(String(i.ref))).map(i => ({...i, _fijo: 1}))];
     // Fotos guardadas en el propio GitHub (img/inmuebles) por referencia, mientras no haya Firebase Storage.
     const FOTOS_REPO = {'001': ['/img/inmuebles/001.png']};
     CACHE.forEach(i => { const r = FOTOS_REPO[String(i.ref ?? '').trim()]; if (r && !(i.fotos || []).length) i.fotos = r.slice(); });
@@ -124,7 +124,8 @@ export async function buscar(params) {
   if (orden === 'precio_asc') l.sort((a, b) => precio(a) - precio(b));
   else if (orden === 'precio_desc') l.sort((a, b) => precio(b) - precio(a));
   else if (orden === 'm2') l.sort((a, b) => (b.m2_construidos || 0) - (a.m2_construidos || 0));
-  else l.sort((a, b) => (b.ref || 0) - (a.ref || 0));
+  // Por defecto, primero los inmuebles del CRM y después los fijos de destacados.json.
+  else l.sort((a, b) => (a._fijo || 0) - (b._fijo || 0) || (b.ref || 0) - (a.ref || 0));
   return l;
 }
 
