@@ -15,22 +15,48 @@
 <section class="banner" id="banner"></section>
 <section class="section"><div class="wrap">
   <h2 class="h-sec">Contacto</h2>
-  <div class="contact-grid">
-    <div><h3 style="font-family:'Roboto Condensed';font-weight:400;font-size:22px;color:#222;margin-top:0">Escríbenos</h3><div id="form"></div></div>
-    <div><h3 style="font-family:'Roboto Condensed';font-weight:400;font-size:22px;color:#222;margin-top:0">Dónde estamos</h3>
-      <div id="datos" style="line-height:1.8;font-size:15px"></div><iframe id="map" loading="lazy"></iframe></div>
-  </div>
+  <form class="cform" id="cform" novalidate>
+    <h3 class="c1">Mis Datos</h3><h3 class="c23">Estoy interesado en</h3>
+    <label class="f c1">Nombre y apellidos *<input name="nombre" autocomplete="name" required></label>
+    <label class="f">Tipo Inmueble<select name="tipo"><option value="">Elija un tipo</option></select></label>
+    <label class="f">Operación<select name="operacion"><option value="">Elegir Operación</option><option>Comprar</option><option>Alquilar</option><option>Traspaso</option></select></label>
+    <label class="f c1">e-mail *<input name="email" type="email" autocomplete="email" required></label>
+    <label class="f c23">Precio máximo<span class="eur"><input name="precio" inputmode="numeric"><span>€</span></span></label>
+    <label class="f c1">Teléfono<input name="telefono" inputmode="tel" autocomplete="tel"></label>
+    <label class="f">Población<input name="poblacion"></label>
+    <label class="f">Zona<input name="zona"></label>
+    <label class="f all">Mensaje *<textarea name="mensaje" required></textarea></label>
+    <label class="f all cap"><span id="cap-q"></span><input name="captcha" inputmode="numeric" required></label>
+    <label class="legal c1" style="grid-column:1/3"><input type="checkbox" name="legal" required> <a href="legal.html#datos" target="_blank" style="color:inherit;text-decoration:none">He leído y acepto las condiciones legales y de política de privacidad</a></label>
+    <button class="btn-o enviar">Enviar</button>
+    <div class="ok all">¡Gracias! Hemos recibido tu mensaje y te contactaremos muy pronto.</div><div class="err all"></div>
+  </form>
 </div></section>
 <div id="site-footer"></div>
 <script type="module">
-import { cargarConfig, cabecera, pie, CFG, $, foto, formHTML, formContacto, fondo } from './js/web.js';
+import { cargarConfig, cabecera, pie, CFG, $, esc, fondo, enviarSolicitud } from './js/web.js';
 (async () => {
   await cargarConfig(); cabecera('contacto'); pie();
   fondo($('#banner'), CFG.banner_equipo, 'img/banner_equipo.jpg');
-  $('#form').innerHTML = formHTML(); formContacto($('.form-web'));
-  const tel = CFG.telefono || '';
-  $('#datos').innerHTML = `<b>${CFG.empresa || ''}</b><br>${CFG.direccion || ''}<br>${CFG.cp_ciudad || ''}<br>&#9742; <a href="tel:${tel.replace(/\s/g, '')}" style="color:var(--orange)">${tel}</a>${CFG.email ? `<br>&#9993; <a href="mailto:${CFG.email}" style="color:var(--orange)">${CFG.email}</a>` : ''}`;
-  $('#map').src = 'https://maps.google.com/maps?q=' + encodeURIComponent((CFG.direccion || '') + ', ' + (CFG.cp_ciudad || '').replace('–', '')) + '&z=16&output=embed';
+  const TIPOS = ['Piso', 'Ático', 'Bajo', 'Dúplex', 'Estudio', 'Casa / Chalet', 'Adosado', 'Local comercial', 'Oficina', 'Nave', 'Plaza de garaje', 'Trastero', 'Terreno', 'Edificio'];
+  const f = $('#cform'), ok = $('.ok', f), err = $('.err', f);
+  f.tipo.insertAdjacentHTML('beforeend', TIPOS.map(t => `<option>${esc(t)}</option>`).join(''));
+  let x, y; const nueva = () => { x = 1 + Math.floor(Math.random() * 9); y = 1 + Math.floor(Math.random() * 9); $('#cap-q').textContent = `¿Cuánto es: ${x} + ${y}? *`; };
+  nueva();
+  f.addEventListener('submit', async e => {
+    e.preventDefault(); ok.style.display = err.style.display = 'none';
+    const d = Object.fromEntries(new FormData(f)), fallo = m => { err.textContent = m; err.style.display = 'block'; };
+    if (!String(d.nombre || '').trim()) return fallo('Indica tu nombre y apellidos.');
+    if (!f.email.checkValidity() || !d.email) return fallo('Indica un e-mail válido.');
+    if (!String(d.mensaje || '').trim()) return fallo('Escribe tu mensaje.');
+    if (Number(d.captcha) !== x + y) { nueva(); f.captcha.value = ''; return fallo('La suma no es correcta. Prueba otra vez.'); }
+    if (!f.legal.checked) return fallo('Debes aceptar las condiciones legales y la política de privacidad.');
+    // Lo que busca va dentro del mensaje (las reglas de solicitudes solo admiten esos campos).
+    const interes = [['Tipo', d.tipo], ['Operación', d.operacion], ['Precio máximo', d.precio && d.precio + ' €'], ['Población', d.poblacion], ['Zona', d.zona]].filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`);
+    const mensaje = d.mensaje.trim() + (interes.length ? '\n\nEstoy interesado en:\n' + interes.join('\n') : '');
+    try { await enviarSolicitud({nombre: d.nombre, email: d.email, telefono: d.telefono, mensaje}); f.reset(); nueva(); ok.style.display = 'block'; }
+    catch (ex) { fallo('No se ha podido enviar. Inténtalo de nuevo o llámanos.'); }
+  });
 })();
 </script>
 </body>

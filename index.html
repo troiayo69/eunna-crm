@@ -15,7 +15,7 @@
 <div id="site-header"></div>
 
 <section class="hero" id="hero">
-  <div class="in"><div class="sub" id="hero-sub"></div><h1 id="hero-tit"></h1><a class="btn-o" id="hero-btn" href="venta.html">Ampliar Información</a></div>
+  <div class="in"><div class="sub" id="hero-sub"></div><h1 id="hero-tit"></h1></div>
   <div class="searchbar-box" id="sb"></div>
 </section>
 <section class="section"><div class="wrap">
@@ -32,7 +32,6 @@ import { cargarConfig, cabecera, pie, CFG, $, foto, buscadorHorizontal, buscar, 
   if (CFG.hero_imagen) { const u = foto(CFG.hero_imagen), im = new Image(); im.onload = () => { hero.style.backgroundImage = `url('${u}')`; }; im.src = u; }
   $('#hero-tit').textContent = CFG.hero_titulo || '';
   $('#hero-sub').textContent = CFG.hero_subtitulo || '';
-  if (CFG.hero_ref) $('#hero-btn').href = 'inmueble.html?ref=' + encodeURIComponent(CFG.hero_ref);
   await buscadorHorizontal($('#sb'));
   // el buscador va pegado abajo de la portada
   const form = $('#sb form'); hero.appendChild(form); $('#sb').remove();

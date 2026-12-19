@@ -62,7 +62,7 @@ export function pie() {
   const tel = CFG.telefono || '';
   $('#site-footer').outerHTML = `<footer class="site-footer">
     <div class="top">
-      <div class="addr"><a class="n" href="index.html">${esc(CFG.empresa || 'E-UNNA')}</a><br>${esc(CFG.direccion || '')}<br>${esc(CFG.cp_ciudad || '')}<br><a class="t" href="tel:${tel.replace(/\s/g, '')}">${esc(tel)}</a></div>
+      <div class="addr">${esc(CFG.direccion || '')}<br>${esc(CFG.cp_ciudad || '')}<br><a class="t" href="tel:${tel.replace(/\s/g, '')}">${esc(tel)}</a></div>
       ${logoHTML('sm')}
     </div>
     <div class="bot">© ${new Date().getFullYear()} ${esc(CFG.empresa || 'E-UNNA')}
