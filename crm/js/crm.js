@@ -578,6 +578,8 @@ async function vInmueble(id, tabIni) {
       ${f.eur('gastos_comunidad', 'Gastos de comunidad / mes')}
       ${f.eur('ibi', 'I.B.I. / año')}
       <div class="f c2 fgroup"><span>Basuras</span><div class="joined"><label class="euro"><input name="basuras" data-num inputmode="decimal" aria-label="Basuras"></label><input name="basuras_obs" placeholder="Observaciones" aria-label="Observaciones basuras"></div></div>
+      ${f.area('cargas', 'Cargas')}
+      ${f.area('gastos', 'Gastos')}
     </div>
     <div class="sec">Datos internos</div>
     <div class="form">
