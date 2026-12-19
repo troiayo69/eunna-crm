@@ -357,6 +357,11 @@ const COLS_INM = [
   {k: 'comedor', l: 'Comedor', td: i => si(i.comedor)},
   {k: 'cocina', l: 'Cocina', td: i => si(i.cocina)},
   {k: 'cocina_amueblada', l: 'Cocina amueblada', td: i => si(i.cocina_amueblada)},
+  {k: 'luz', l: 'Luz', td: i => si(i.luz)},
+  {k: 'gas', l: 'Gas', td: i => si(i.gas)},
+  {k: 'agua', l: 'Agua', td: i => si(i.agua)},
+  {k: 'telefono', l: 'Teléfono', td: i => si(i.telefono)},
+  {k: 'internet', l: 'Internet', td: i => si(i.internet)},
   {k: 'hab', l: 'Hab.', def: 1, td: i => i.habitaciones ?? ''},
   {k: 'wc', l: 'WC', def: 1, td: i => i.banos ?? ''},
   {k: 'aseos', l: 'Aseos', td: i => i.aseos ?? ''},
@@ -564,7 +569,7 @@ async function vInmueble(id, tabIni) {
       ${f.txt('planta', 'Planta')}
       ${f.txt('orientacion', 'Orientación')}
       ${f.sel('cert_energetica', 'Certificado energético', CERTS)}
-      <div class="c4 inline">${['ascensor|Ascensor', 'garaje|Garaje', 'terraza|Terraza', 'balcon|Balcón', 'piscina|Piscina', 'calefaccion|Calefacción', 'amueblado|Amueblado', 'trastero|Trastero', 'planos|Tiene planos'].map(s => { const [k, l] = s.split('|'); return f.chk(k, l); }).join('')}</div>
+      <div class="c4 inline">${['ascensor|Ascensor', 'garaje|Garaje', 'terraza|Terraza', 'balcon|Balcón', 'piscina|Piscina', 'calefaccion|Calefacción', 'trastero|Trastero', 'planos|Tiene planos'].map(s => { const [k, l] = s.split('|'); return f.chk(k, l); }).join('')}</div>
     </div>
     <div class="sec">Estancias y equipamiento</div>
     <div class="form">
@@ -574,6 +579,15 @@ async function vInmueble(id, tabIni) {
       <div class="f c2 chkobs"><label class="chk"><input type="checkbox" name="cocina"> <b>Cocina</b></label><input name="cocina_obs" placeholder="Observaciones" aria-label="Observaciones cocina"></div>
       <div class="f c2 chkobs"><label class="chk"><input type="checkbox" name="cocina_amueblada"> <b>Cocina amueblada</b></label><input name="cocina_amueblada_obs" placeholder="Observaciones" aria-label="Observaciones cocina amueblada"></div>
       <div class="f c2 chkobs"><label class="chk"><input type="checkbox" name="aire"> <b>Aire acondicionado</b></label><input name="aire_obs" placeholder="Observaciones" aria-label="Observaciones aire acondicionado"></div>
+      <div class="f c2 chkobs"><label class="chk"><input type="checkbox" name="amueblado"> <b>Amueblado</b></label><input name="amueblado_obs" placeholder="Observaciones" aria-label="Observaciones amueblado"></div>
+    </div>
+    <div class="sec">Suministros</div>
+    <div class="form">
+      <div class="f c2 chkobs"><label class="chk"><input type="checkbox" name="luz"> <b>Luz</b></label><input name="luz_obs" placeholder="Observaciones" aria-label="Observaciones luz"></div>
+      <div class="f c2 chkobs"><label class="chk"><input type="checkbox" name="gas"> <b>Gas</b></label><input name="gas_obs" placeholder="Observaciones" aria-label="Observaciones gas"></div>
+      <div class="f c2 chkobs"><label class="chk"><input type="checkbox" name="agua"> <b>Agua</b></label><input name="agua_obs" placeholder="Observaciones" aria-label="Observaciones agua"></div>
+      <div class="f c2 chkobs"><label class="chk"><input type="checkbox" name="telefono"> <b>Teléfono</b></label><input name="telefono_obs" placeholder="Observaciones" aria-label="Observaciones teléfono"></div>
+      <div class="f c2 chkobs"><label class="chk"><input type="checkbox" name="internet"> <b>Internet</b></label><input name="internet_obs" placeholder="Observaciones" aria-label="Observaciones internet"></div>
     </div>
   </div>
   <div class="tabpanel" id="tp-localizacion" hidden>
