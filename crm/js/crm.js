@@ -365,6 +365,12 @@ function gestionarEtiquetas(onCambio) {
   };
   modal('', b => { $('#modal .modal').classList.add('wide'); pintar(b); });
 }
+// Agentes: el equipo de Configuración (Nuestro equipo) y los usuarios con nombre en NOMBRES.
+async function cargarAgentes() {
+  let eq = [];
+  try { const g = (await getDoc(docRef('config', 'general'))).data() || {}; eq = (g.equipo || []).map(p => (p.nombre || '').trim()); } catch (e) {}
+  return [...new Set([...Object.values(NOMBRES), ...eq].filter(Boolean))];
+}
 const etiqBadge = (t, c) => t ? `<span class="etiq-badge" style="background:${colorOk(c)}">${esc(t)}</span>` : '';
 
 // Columnas del listado de inmuebles. "def" = visible por defecto.
@@ -381,6 +387,7 @@ const COLS_INM = [
   {k: 'zona', l: 'Zona', td: i => esc(i.zona || '')},
   {k: 'direccion', l: 'Dirección', def: 1, td: i => esc(i.direccion || '')},
   {k: 'alias', l: 'Alias', def: 1, td: i => i.alias ? `<a href="#/inmueble/${i.id}">${esc(i.alias)}</a>` : ''},
+  {k: 'agente', l: 'Agente', td: i => esc(i.agente || '')},
   {k: 'propietario', l: 'Propietario', def: 1, td: i => { const c = cacheCli.get(i.propietario_id); return c ? `<a href="#/cliente/${c.id}">${esc(c.nombre)}</a>` : ''; }},
   {k: 'calificacion', l: 'Calificación', def: 1, td: i => estrellas(i.calificacion || 5)},
   {k: 'cp', l: 'C.P.', td: i => esc(i.cp || '')},
@@ -583,6 +590,8 @@ async function vInmueble(id, tabIni) {
       <div class="f">Calificación<div data-stars-field="calificacion" data-value="${i.calificacion}" style="padding-top:5px"></div></div>
       ${f.area('notas_internas', 'Notas internas (no se publican)')}
     </div>
+    <div class="sec">Agentes actuales del inmueble</div>
+    <div class="form"><label class="f c2">Agente<select name="agente" id="agente-sel"></select></label></div>
   </div>
   <div class="tabpanel" id="tp-web" hidden>
     <div class="sec">Publicación</div>
@@ -660,6 +669,8 @@ async function vInmueble(id, tabIni) {
     const lista = etiquetas.some(e => e.texto === v) || !v ? etiquetas : [...etiquetas, {texto: v, color: i.etiqueta_color}];
     sel.innerHTML = '<option value="">Ninguna</option>' + lista.map(e => `<option>${esc(e.texto)}</option>`).join(''); sel.value = v; };
   await cargarEtiquetas(); etiqOpts();
+  { const ags = await cargarAgentes(); if (nuevo && !i.agente) i.agente = agente(); if (i.agente && !ags.includes(i.agente)) ags.push(i.agente);
+    $('#agente-sel').innerHTML = '<option value="">Sin asignar</option>' + ags.map(a => `<option>${esc(a)}</option>`).join(''); }
   $('#etiq-gest').onclick = () => gestionarEtiquetas(etiqOpts);
   rellenar(app, i);
   let dirty = false, propId = i.propietario_id ?? null;
