@@ -267,5 +267,5 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--primary);padding:
 .euro.msq::after{content:"m²"}
 .joined>input.jl{flex:0 0 40%;border-radius:6px 0 0 6px;margin-left:0}
 .chkobs{display:flex;align-items:center;gap:14px;align-self:end}
-.chkobs .chk{flex:0 0 110px}
+.chkobs .chk{flex:0 0 160px;white-space:nowrap}
 .chkobs>input{flex:1;font-size:12.5px}

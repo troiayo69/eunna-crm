@@ -354,6 +354,9 @@ const COLS_INM = [
   {k: 'orientacion', l: 'Orientación', td: i => esc(i.orientacion || '')},
   {k: 'interior', l: 'Interior', td: i => si(i.interior)},
   {k: 'exterior', l: 'Exterior', td: i => si(i.exterior)},
+  {k: 'comedor', l: 'Comedor', td: i => si(i.comedor)},
+  {k: 'cocina', l: 'Cocina', td: i => si(i.cocina)},
+  {k: 'cocina_amueblada', l: 'Cocina amueblada', td: i => si(i.cocina_amueblada)},
   {k: 'hab', l: 'Hab.', def: 1, td: i => i.habitaciones ?? ''},
   {k: 'wc', l: 'WC', def: 1, td: i => i.banos ?? ''},
   {k: 'aseos', l: 'Aseos', td: i => i.aseos ?? ''},
@@ -560,10 +563,17 @@ async function vInmueble(id, tabIni) {
       ${f.num('anio', 'Año construcción')}
       ${f.txt('planta', 'Planta')}
       ${f.txt('orientacion', 'Orientación')}
+      ${f.sel('cert_energetica', 'Certificado energético', CERTS)}
+      <div class="c4 inline">${['ascensor|Ascensor', 'garaje|Garaje', 'terraza|Terraza', 'balcon|Balcón', 'piscina|Piscina', 'calefaccion|Calefacción', 'amueblado|Amueblado', 'trastero|Trastero', 'planos|Tiene planos'].map(s => { const [k, l] = s.split('|'); return f.chk(k, l); }).join('')}</div>
+    </div>
+    <div class="sec">Estancias y equipamiento</div>
+    <div class="form">
       <div class="f c2 chkobs"><label class="chk"><input type="checkbox" name="interior"> <b>Interior</b></label><input name="interior_obs" placeholder="Observaciones" aria-label="Observaciones interior"></div>
       <div class="f c2 chkobs"><label class="chk"><input type="checkbox" name="exterior"> <b>Exterior</b></label><input name="exterior_obs" placeholder="Observaciones" aria-label="Observaciones exterior"></div>
-      ${f.sel('cert_energetica', 'Certificado energético', CERTS)}
-      <div class="c4 inline">${['ascensor|Ascensor', 'garaje|Garaje', 'terraza|Terraza', 'balcon|Balcón', 'piscina|Piscina', 'aire|Aire acondicionado', 'calefaccion|Calefacción', 'amueblado|Amueblado', 'trastero|Trastero', 'planos|Tiene planos'].map(s => { const [k, l] = s.split('|'); return f.chk(k, l); }).join('')}</div>
+      <div class="f c2 chkobs"><label class="chk"><input type="checkbox" name="comedor"> <b>Comedor</b></label><input name="comedor_obs" placeholder="Observaciones" aria-label="Observaciones comedor"></div>
+      <div class="f c2 chkobs"><label class="chk"><input type="checkbox" name="cocina"> <b>Cocina</b></label><input name="cocina_obs" placeholder="Observaciones" aria-label="Observaciones cocina"></div>
+      <div class="f c2 chkobs"><label class="chk"><input type="checkbox" name="cocina_amueblada"> <b>Cocina amueblada</b></label><input name="cocina_amueblada_obs" placeholder="Observaciones" aria-label="Observaciones cocina amueblada"></div>
+      <div class="f c2 chkobs"><label class="chk"><input type="checkbox" name="aire"> <b>Aire acondicionado</b></label><input name="aire_obs" placeholder="Observaciones" aria-label="Observaciones aire acondicionado"></div>
     </div>
   </div>
   <div class="tabpanel" id="tp-localizacion" hidden>
