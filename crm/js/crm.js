@@ -348,7 +348,7 @@ const COLS_INM = [
   {k: 'direccion', l: 'Dirección', def: 1, td: i => esc(i.direccion || '')},
   {k: 'alias', l: 'Alias', def: 1, td: i => i.alias ? `<a href="#/inmueble/${i.id}">${esc(i.alias)}</a>` : ''},
   {k: 'propietario', l: 'Propietario', def: 1, td: i => { const c = cacheCli.get(i.propietario_id); return c ? `<a href="#/cliente/${c.id}">${esc(c.nombre)}</a>` : ''; }},
-  {k: 'calificacion', l: 'Calificación', def: 1, td: i => estrellas(i.calificacion || 0)},
+  {k: 'calificacion', l: 'Calificación', def: 1, td: i => estrellas(i.calificacion || 5)},
   {k: 'cp', l: 'C.P.', td: i => esc(i.cp || '')},
   {k: 'planta', l: 'Planta', td: i => esc(i.planta ?? '')},
   {k: 'hab', l: 'Hab.', def: 1, td: i => i.habitaciones ?? ''},
@@ -479,6 +479,7 @@ async function vInmueble(id, tabIni) {
   const i = nuevo ? {tipo: 'Piso', estado: 'Disponible', en_venta: 1, provincia: 'Valencia', poblacion: 'Valencia', fotos: []} : await leerUno('inmuebles', id);
   if (!i) throw new Error('No existe el inmueble ' + id);
   i.fotos = i.fotos || [];
+  i.calificacion = i.calificacion || 5; // sin calificar = máxima
   const prop = await leerUno('clientes', i.propietario_id);
   const ncom = nuevo ? 0 : (await leer('comentarios', where('entidad', '==', 'inmueble'), where('entidad_id', '==', id))).length;
   const f = {
@@ -530,7 +531,7 @@ async function vInmueble(id, tabIni) {
         <div id="prop-sel" hidden></div>
         <button type="button" class="btn sm" id="prop-cambiar">${prop ? 'Cambiar' : 'Elegir propietario'}</button>
       </div>
-      <div class="f">Calificación<div data-stars-field="calificacion" data-value="${i.calificacion || 0}" style="padding-top:5px"></div></div>
+      <div class="f">Calificación<div data-stars-field="calificacion" data-value="${i.calificacion}" style="padding-top:5px"></div></div>
       ${f.area('notas_internas', 'Notas internas (no se publican)')}
     </div>
   </div>
