@@ -372,6 +372,7 @@ const COLS_INM = [
   {k: 'trastero', l: 'Trastero', td: i => si(i.trastero)},
   {k: 'aire', l: 'Aire', td: i => si(i.aire)},
   {k: 'amueblado', l: 'Amueblado', td: i => si(i.amueblado)},
+  {k: 'planos', l: 'Planos', td: i => si(i.planos)},
   {k: 'estado', l: 'Estado', def: 1, td: i => estadoBadge(i.estado)},
   {k: 'exclusiva', l: 'Exclusiva', td: i => si(i.exclusiva)},
   {k: 'destacado', l: 'Destacado', td: i => si(i.destacado)},
@@ -556,7 +557,7 @@ async function vInmueble(id, tabIni) {
       ${f.txt('planta', 'Planta')}
       ${f.txt('orientacion', 'Orientación')}
       ${f.sel('cert_energetica', 'Certificado energético', CERTS)}
-      <div class="c4 inline">${['ascensor|Ascensor', 'garaje|Garaje', 'terraza|Terraza', 'balcon|Balcón', 'piscina|Piscina', 'aire|Aire acondicionado', 'calefaccion|Calefacción', 'amueblado|Amueblado', 'trastero|Trastero'].map(s => { const [k, l] = s.split('|'); return f.chk(k, l); }).join('')}</div>
+      <div class="c4 inline">${['ascensor|Ascensor', 'garaje|Garaje', 'terraza|Terraza', 'balcon|Balcón', 'piscina|Piscina', 'aire|Aire acondicionado', 'calefaccion|Calefacción', 'amueblado|Amueblado', 'trastero|Trastero', 'planos|Tiene planos'].map(s => { const [k, l] = s.split('|'); return f.chk(k, l); }).join('')}</div>
     </div>
   </div>
   <div class="tabpanel" id="tp-localizacion" hidden>
