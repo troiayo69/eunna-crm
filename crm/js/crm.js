@@ -352,6 +352,8 @@ const COLS_INM = [
   {k: 'cp', l: 'C.P.', td: i => esc(i.cp || '')},
   {k: 'planta', l: 'Planta', td: i => esc(i.planta ?? '')},
   {k: 'orientacion', l: 'Orientación', td: i => esc(i.orientacion || '')},
+  {k: 'interior', l: 'Interior', td: i => si(i.interior)},
+  {k: 'exterior', l: 'Exterior', td: i => si(i.exterior)},
   {k: 'hab', l: 'Hab.', def: 1, td: i => i.habitaciones ?? ''},
   {k: 'wc', l: 'WC', def: 1, td: i => i.banos ?? ''},
   {k: 'aseos', l: 'Aseos', td: i => i.aseos ?? ''},
@@ -558,6 +560,8 @@ async function vInmueble(id, tabIni) {
       ${f.num('anio', 'Año construcción')}
       ${f.txt('planta', 'Planta')}
       ${f.txt('orientacion', 'Orientación')}
+      <div class="f c2 chkobs"><label class="chk"><input type="checkbox" name="interior"> <b>Interior</b></label><input name="interior_obs" placeholder="Observaciones" aria-label="Observaciones interior"></div>
+      <div class="f c2 chkobs"><label class="chk"><input type="checkbox" name="exterior"> <b>Exterior</b></label><input name="exterior_obs" placeholder="Observaciones" aria-label="Observaciones exterior"></div>
       ${f.sel('cert_energetica', 'Certificado energético', CERTS)}
       <div class="c4 inline">${['ascensor|Ascensor', 'garaje|Garaje', 'terraza|Terraza', 'balcon|Balcón', 'piscina|Piscina', 'aire|Aire acondicionado', 'calefaccion|Calefacción', 'amueblado|Amueblado', 'trastero|Trastero', 'planos|Tiene planos'].map(s => { const [k, l] = s.split('|'); return f.chk(k, l); }).join('')}</div>
     </div>
