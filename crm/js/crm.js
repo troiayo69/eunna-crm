@@ -354,6 +354,7 @@ const COLS_INM = [
   {k: 'orientacion', l: 'Orientación', td: i => esc(i.orientacion || '')},
   {k: 'hab', l: 'Hab.', def: 1, td: i => i.habitaciones ?? ''},
   {k: 'wc', l: 'WC', def: 1, td: i => i.banos ?? ''},
+  {k: 'aseos', l: 'Aseos', td: i => i.aseos ?? ''},
   {k: 'asc', l: 'Asc.', td: i => si(i.ascensor)},
   {k: 'm2c', l: 'M. Cons', def: 1, num: 1, td: i => m2(i.m2_construidos)},
   {k: 'm2u', l: 'M. Útil', num: 1, td: i => m2(i.m2_utiles)},
@@ -552,7 +553,8 @@ async function vInmueble(id, tabIni) {
       ${f.num('m2_utiles', 'm² útiles')}
       <div class="f c2 fgroup"><span>m² terrazas</span><div class="joined"><label class="euro msq"><input name="m2_terrazas" data-num inputmode="decimal" aria-label="m² terrazas"></label><input name="m2_terrazas_obs" placeholder="Observaciones" aria-label="Observaciones terrazas"></div></div>
       ${f.num('habitaciones', 'Habitaciones')}
-      ${f.num('banos', 'Baños')}
+      <div class="f c2 fgroup"><span>Baños</span><div class="joined"><input name="banos" data-num inputmode="numeric" aria-label="Baños" class="jl"><input name="banos_obs" placeholder="Observaciones" aria-label="Observaciones baños"></div></div>
+      <div class="f c2 fgroup"><span>Nº aseos</span><div class="joined"><input name="aseos" data-num inputmode="numeric" aria-label="Nº aseos" class="jl"><input name="aseos_obs" placeholder="Observaciones" aria-label="Observaciones nº aseos"></div></div>
       ${f.num('anio', 'Año construcción')}
       ${f.txt('planta', 'Planta')}
       ${f.txt('orientacion', 'Orientación')}

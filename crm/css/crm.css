@@ -265,3 +265,4 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--primary);padding:
 .fgroup input{font-weight:400}
 .euro.msq input{padding-right:34px}
 .euro.msq::after{content:"m²"}
+.joined>input.jl{flex:0 0 40%;border-radius:6px 0 0 6px;margin-left:0}
