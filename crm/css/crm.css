@@ -236,3 +236,24 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--primary);padding:
 .ide-res code{font-size:12px}
 .ide-tbl td{padding:6px 8px;cursor:default}
 .ide-tbl tbody tr:hover td{background:transparent}
+
+/* ---- selector de columnas (listado de inmuebles) ---- */
+.btngroup{display:inline-flex}
+.btngroup>.btn,.btngroup>.dd>.btn{border-radius:0;margin-left:-1px}
+.btngroup>:first-child,.btngroup>:first-child>.btn{border-radius:6px 0 0 6px;margin-left:0}
+.btngroup>:last-child{border-radius:0 6px 6px 0}
+.btngroup .btn:hover,.btngroup .btn.on{position:relative;z-index:1}
+.btngroup .btn.on{border-color:var(--primary);color:var(--primary);background:var(--primary-soft)}
+.dd{position:relative;display:inline-flex}
+.dd-menu{position:absolute;right:0;top:calc(100% + 4px);z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.15);padding:6px}
+.cols-menu{display:grid;grid-template-columns:repeat(2,190px);gap:2px 8px;max-height:70vh;overflow:auto}
+.cols-menu[hidden]{display:none}
+.dd-item{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:0;background:transparent;color:var(--text);font:inherit;font-size:13.5px;text-align:left;padding:5px 8px;border-radius:4px;cursor:pointer}
+.dd-item:hover{background:var(--primary-soft)}
+.dd-item.on{background:var(--panel2)}
+.dd-item i[data-ico]{width:15px;height:15px}
+@media(max-width:600px){.cols-menu{grid-template-columns:1fr;width:220px}}
+[data-tip]{position:relative}
+[data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#222;color:#fff;font-size:12.5px;font-weight:400;white-space:nowrap;padding:6px 10px;border-radius:5px;pointer-events:none;z-index:70}
+[data-tip]:hover::before{content:"";position:absolute;bottom:calc(100% + 2px);left:50%;transform:translateX(-50%);border:6px solid transparent;border-top-color:#222;border-bottom:0;pointer-events:none;z-index:70}
+[data-tip].tip-r:hover::after{left:auto;right:0;transform:none}
