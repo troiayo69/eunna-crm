@@ -13,7 +13,7 @@ export const qs = new URLSearchParams(location.search);
 
 const BUCKET = 'eunna-crm.firebasestorage.app';
 // Fotos en Storage (lectura pública). Acepta nombre de archivo o URL completa.
-export const foto = f => String(f).startsWith('http')
+export const foto = f => /^(https?:|\/)/.test(String(f))
   ? f
   : `https://firebasestorage.googleapis.com/v0/b/${BUCKET}/o/${encodeURIComponent('fotos/' + f)}?alt=media`;
 
@@ -83,6 +83,9 @@ async function publicados() {
     try { fijos = await (await fetch('destacados.json', {cache: 'no-cache'})).json(); } catch (e) {}
     const refs = new Set(fb.map(i => String(i.ref)));
     CACHE = [...fb, ...fijos.filter(i => !refs.has(String(i.ref)))];
+    // Fotos guardadas en el propio GitHub (img/inmuebles) por referencia, mientras no haya Firebase Storage.
+    const FOTOS_REPO = {'001': ['/img/inmuebles/001.png']};
+    CACHE.forEach(i => { const r = FOTOS_REPO[String(i.ref ?? '').trim()]; if (r && !(i.fotos || []).length) i.fotos = r.slice(); });
     // SOLO PARA PRUEBAS: los inmuebles sin fotos (los ficticios) toman fotos de muestra de los destacados.
     const muestras = fijos.filter(i => (i.fotos || []).length);
     let k = 0;
