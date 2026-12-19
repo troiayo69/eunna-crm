@@ -59,12 +59,15 @@ const app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const eur = n => (n === null || n === undefined || n === '') ? '' : Number(n).toLocaleString('es-ES', {maximumFractionDigits: 0}) + ' €';
 const num = n => (n === null || n === undefined || n === '') ? '' : Number(n).toLocaleString('es-ES', {maximumFractionDigits: 2});
-const fotoUrl = f => !f ? '' : String(f).startsWith('http') ? f : `https://firebasestorage.googleapis.com/v0/b/${storage.app.options.storageBucket}/o/${encodeURIComponent('fotos/' + f)}?alt=media`;
+const fotoUrl = f => !f ? '' : /^(https?:|\/)/.test(String(f)) ? f : `https://firebasestorage.googleapis.com/v0/b/${storage.app.options.storageBucket}/o/${encodeURIComponent('fotos/' + f)}?alt=media`;
 // SOLO PARA PRUEBAS: fotos de muestra (las de los destacados de la web) para los inmuebles que no tienen fotos.
 let MUESTRAS = [];
 fetch('../destacados.json', {cache: 'no-cache'}).then(r => r.json()).then(l => { MUESTRAS = l.map(i => (i.fotos || [])[0]).filter(Boolean); }).catch(() => {});
 const fotoMuestra = i => MUESTRAS.length ? MUESTRAS[Math.abs(parseInt(String(i.id).replace(/\D/g, '') || '0', 10)) % MUESTRAS.length] : '';
-const fotoPrincipal = i => (i.fotos && i.fotos[0]) || fotoMuestra(i);
+// Fotos guardadas en el propio GitHub (img/inmuebles) por referencia, mientras no haya Firebase Storage (plan Blaze).
+const FOTOS_REPO = {'001': ['/img/inmuebles/001.png']};
+const fotosRepo = i => FOTOS_REPO[String(i.ref ?? '').trim()] || [];
+const fotoPrincipal = i => (i.fotos && i.fotos[0]) || fotosRepo(i)[0] || fotoMuestra(i);
 const parseFecha = s => { if (!s) return null; const d = new Date(String(s).replace(' ', 'T')); return isNaN(d) ? null : d; };
 const fechaTxt = (s, hora = true) => { const d = parseFecha(s); return d ? d.toLocaleDateString('es-ES') + (hora ? ' ' + d.toLocaleTimeString('es-ES', {hour: '2-digit', minute: '2-digit'}) : '') : ''; };
 const hace = s => { const d = parseFecha(s); if (!d) return ''; const dias = Math.floor((Date.now() - d) / 864e5); return dias < 1 ? 'hoy' : dias === 1 ? 'ayer' : `hace ${dias} días`; };
