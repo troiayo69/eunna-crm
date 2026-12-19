@@ -17,6 +17,13 @@ export const foto = f => String(f).startsWith('http')
   ? f
   : `https://firebasestorage.googleapis.com/v0/b/${BUCKET}/o/${encodeURIComponent('fotos/' + f)}?alt=media`;
 
+// Pone de fondo la imagen del repositorio (img/...) y solo la cambia por la de Firebase si esta carga.
+export function fondo(el, cfgImg, defecto) {
+  if (!el) return;
+  if (defecto) el.style.backgroundImage = `url('${defecto}')`;
+  if (cfgImg) { const u = foto(cfgImg), im = new Image(); im.onload = () => { el.style.backgroundImage = `url('${u}')`; }; im.src = u; }
+}
+
 const SVG = {
   m2: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7M3 9V3h6M21 15v6h-6M3 3l7 7M21 21l-7-7"/></svg>',
   bed: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 7h2v7h8V9h7a3 3 0 0 1 3 3v6h-2v-2H4v2H2zM7 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>',
@@ -76,6 +83,10 @@ async function publicados() {
     try { fijos = await (await fetch('destacados.json', {cache: 'no-cache'})).json(); } catch (e) {}
     const refs = new Set(fb.map(i => String(i.ref)));
     CACHE = [...fb, ...fijos.filter(i => !refs.has(String(i.ref)))];
+    // SOLO PARA PRUEBAS: los inmuebles sin fotos (los ficticios) toman fotos de muestra de los destacados.
+    const muestras = fijos.filter(i => (i.fotos || []).length);
+    let k = 0;
+    if (muestras.length) CACHE.forEach(i => { if (!(i.fotos || []).length) i.fotos = muestras[k++ % muestras.length].fotos.slice(0, 6); });
   }
   return CACHE;
 }
