@@ -23,6 +23,7 @@ import { cargarConfig, cabecera, pie, CFG, $, esc, foto, logoHTML, fondo } from 
 (async () => {
   await cargarConfig(); cabecera('quienes'); pie();
   fondo($('#banner'), CFG.banner_equipo, 'img/banner_equipo.jpg');
+  $('#team').classList.toggle('centrado', !!CFG.equipo_centrado);
   $('#team').innerHTML = (CFG.equipo || []).map(p => `<div class="member"><div class="ph">${p.foto ? `<img src="${foto(p.foto)}" alt="${esc(p.nombre)}">` : logoHTML('sm')}</div>
     <div><h4>${esc(p.nombre)}</h4><div>&#128188; ${esc(p.cargo || '')}</div><div>&#127760; ${esc(p.ciudad || '')}</div></div></div>`).join('');
 })();

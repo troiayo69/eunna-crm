@@ -161,6 +161,8 @@ img{max-width:100%}
 /* ---- equipo / servicios / contacto ---- */
 .team{display:grid;grid-template-columns:repeat(2,1fr);gap:40px 30px;max-width:1170px;margin:0 auto;padding:10px 0 80px}
 @media(max-width:700px){.team{grid-template-columns:1fr}}
+.team.centrado{display:flex;flex-wrap:wrap;justify-content:center}
+.team.centrado .member{padding-left:0;width:420px;max-width:100%;justify-content:center}
 .member{display:flex;align-items:center;gap:52px;padding-left:48px}
 .member .ph{width:122px;height:122px;border-radius:50%;overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;background:#fff}
 .member .ph img{width:100%;height:100%;object-fit:cover}
