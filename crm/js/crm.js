@@ -345,13 +345,15 @@ const COLS_INM = [
   {k: 'provincia', l: 'Provincia', td: i => esc(i.provincia || '')},
   {k: 'poblacion', l: 'Población', def: 1, td: i => esc(i.poblacion || '')},
   {k: 'zona', l: 'Zona', td: i => esc(i.zona || '')},
-  {k: 'direccion', l: 'Dirección / alias', def: 1, td: i => `${esc(i.direccion || '')}<div class="muted">${esc(i.alias || i.titulo || '')}</div>`},
+  {k: 'direccion', l: 'Dirección', def: 1, td: i => esc(i.direccion || '')},
+  {k: 'alias', l: 'Alias', def: 1, td: i => i.alias ? `<a href="#/inmueble/${i.id}">${esc(i.alias)}</a>` : ''},
+  {k: 'propietario', l: 'Propietario', def: 1, td: i => { const c = cacheCli.get(i.propietario_id); return c ? `<a href="#/cliente/${c.id}">${esc(c.nombre)}</a>${c.telefono ? `<div class="muted">${esc(c.telefono)}</div>` : ''}` : ''; }},
+  {k: 'calificacion', l: 'Calificación', def: 1, td: i => estrellas(i.calificacion || 0)},
   {k: 'cp', l: 'C.P.', td: i => esc(i.cp || '')},
   {k: 'planta', l: 'Planta', td: i => esc(i.planta ?? '')},
   {k: 'hab', l: 'Hab.', def: 1, td: i => i.habitaciones ?? ''},
   {k: 'wc', l: 'WC', def: 1, td: i => i.banos ?? ''},
   {k: 'asc', l: 'Asc.', td: i => si(i.ascensor)},
-  {k: 'propietario', l: 'Propietario', td: i => { const c = cacheCli.get(i.propietario_id); return c ? `<a href="#/cliente/${c.id}">${esc(c.nombre)}</a>${c.telefono ? `<div class="muted">${esc(c.telefono)}</div>` : ''}` : ''; }},
   {k: 'm2c', l: 'M. Cons', def: 1, num: 1, td: i => m2(i.m2_construidos)},
   {k: 'm2u', l: 'M. Útil', num: 1, td: i => m2(i.m2_utiles)},
   {k: 'm2p', l: 'M. Parc', num: 1, td: i => m2(i.m2_parcela)},
@@ -371,12 +373,12 @@ const COLS_INM = [
   {k: 'estado', l: 'Estado', def: 1, td: i => estadoBadge(i.estado)},
   {k: 'exclusiva', l: 'Exclusiva', td: i => si(i.exclusiva)},
   {k: 'destacado', l: 'Destacado', td: i => si(i.destacado)},
-  {k: 'web', l: 'Web', def: 1, td: i => i.publicar_web ? '<span class="badge ok">Sí</span>' : '<span class="badge grey">No</span>'},
+  {k: 'web', l: 'Web', td: i => i.publicar_web ? '<span class="badge ok">Sí</span>' : '<span class="badge grey">No</span>'},
 ];
 const COLS_INM_DEF = COLS_INM.filter(c => c.def).map(c => c.k);
 // La selección se guarda por usuario en Firestore (config/columnas_inmuebles_<uid>) y en este navegador.
-const colsDocId = () => 'columnas_inmuebles_' + (auth.currentUser?.uid || 'x');
-const colsLocal = () => 'eunna-cols-inm-' + (auth.currentUser?.uid || 'x');
+const colsDocId = () => 'columnas_inmuebles_v2_' + (auth.currentUser?.uid || 'x');
+const colsLocal = () => 'eunna-cols-inm-v2-' + (auth.currentUser?.uid || 'x');
 let colsInm = null;
 async function cargarColsInm() {
   if (colsInm) return colsInm;
@@ -528,6 +530,7 @@ async function vInmueble(id, tabIni) {
         <div id="prop-sel" hidden></div>
         <button type="button" class="btn sm" id="prop-cambiar">${prop ? 'Cambiar' : 'Elegir propietario'}</button>
       </div>
+      <div class="f">Calificación<div data-stars-field="calificacion" data-value="${i.calificacion || 0}" style="padding-top:5px"></div></div>
       ${f.area('notas_internas', 'Notas internas (no se publican)')}
     </div>
   </div>
@@ -581,6 +584,7 @@ async function vInmueble(id, tabIni) {
   const marcar = () => { dirty = true; $('#savebar').classList.add('dirty'); $('#savemsg').textContent = 'Cambios sin guardar'; };
   app.addEventListener('input', e => { if (!e.target.closest('#gsearch')) marcar(); });
   app.addEventListener('change', e => { marcar(); opbox(); });
+  activarEstrellas($('#tp-principal'), marcar);
   saliendo = () => dirty;
   const opbox = () => $$('[data-op]', app).forEach(b => b.classList.toggle('on', $(`[name=${b.dataset.op}]`, app).checked));
   opbox();
