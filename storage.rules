@@ -4,17 +4,26 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
 
-    // Fotos de inmuebles: lectura pública (aparecen en la web), escritura solo CRM.
-    match /fotos/{allPaths=**} {
-      allow read: if true;
-      allow write: if request.auth != null
-                   && request.auth.token.email_verified == true
-                   && request.auth.token.email in [
-                     'troiayo@gmail.com',
-                     'carlosaraujo@e-unna.com'  
-                   ];
+    function esAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          'troiayo@gmail.com',
+          'carlosaraujo@e-unna.com'
+        ];
     }
 
+    // Fotos de inmuebles e imágenes de la web: lectura pública (salen en la web),
+    // escritura solo desde el CRM. Solo imágenes y como máximo 25 MB cada una.
+    match /fotos/{nombre} {
+      allow read: if true;
+      allow create, update: if esAdmin()
+                            && request.resource.contentType.matches('image/.*')
+                            && request.resource.size < 25 * 1024 * 1024;
+      allow delete: if esAdmin();
+    }
+
+    // Todo lo demás, cerrado.
     match /{otro=**} {
       allow read, write: if false;
     }
