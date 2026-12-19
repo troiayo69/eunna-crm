@@ -487,7 +487,7 @@ async function vInmuebles() {
 }
 function enlazarFilas(root) { $$('[data-go]', root).forEach(tr => tr.onclick = e => { if (!e.target.closest('a,button,input')) location.hash = tr.dataset.go; }); }
 
-const INM_TABS = [['principal', 'Principal'], ['web', 'Web'], ['datos', 'Características'], ['localizacion', 'Localización'], ['fotos', 'Fotos'], ['comentarios', 'Comentarios']];
+const INM_TABS = [['principal', 'Principal'], ['datos', 'Características'], ['localizacion', 'Localización'], ['fotos', 'Fotos'], ['comentarios', 'Comentarios'], ['web', 'Web']];
 async function vInmueble(id, tabIni) {
   const nuevo = !id;
   const i = nuevo ? {tipo: 'Piso', estado: 'Disponible', en_venta: 1, provincia: 'Valencia', poblacion: 'Valencia', fotos: []} : await leerUno('inmuebles', id);
