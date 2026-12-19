@@ -1185,6 +1185,7 @@ async function vSolicitudes() {
 async function vConfig() {
   const general = (await getDoc(docRef('config', 'general'))).data() || {};
   const c = {...general};
+  if (!c.banner_nosotros && c.banner_equipo) c.banner_nosotros = c.banner_equipo; // el banner único de antes pasa a Quiénes somos
   let equipo = Array.isArray(c.equipo) ? c.equipo : [], servicios = Array.isArray(c.servicios) ? c.servicios : [];
   // Imágenes guardadas en el propio GitHub, por si Firebase Storage no responde (sin plan Blaze)
   const IMG_REPO = {hero_imagen: '../img/portada.jpg', banner_venta: '../img/banner_venta.jpg', banner_nosotros: '../img/banner_nosotros.jpg', banner_servicios: '../img/banner_servicios.jpg', banner_contacto: '../img/banner_contacto.jpg'};
