@@ -515,10 +515,8 @@ async function vInmueble(id, tabIni) {
       ${f.txt('ref', 'Referencia', '')}
       ${f.sel('estado', 'Estado', ESTADOS)}
       ${f.sel('tipo', 'Tipo', TIPOS)}
-      <div class="c4 inline"><small class="muted">Si no está en venta, alquiler o traspaso, no aparece en la web ni en las búsquedas de demandas.</small></div>
+      <div class="c4 inline"><small class="muted">Si no está en venta, no aparece en la web ni en las búsquedas de demandas.</small></div>
       <div class="opbox" data-op="en_venta"><label class="chk" style="margin-bottom:8px"><input type="checkbox" name="en_venta"> <b>Venta</b></label><label class="f euro">Precio venta<input name="precio_venta" data-num></label></div>
-      <div class="opbox" data-op="en_alquiler"><label class="chk" style="margin-bottom:8px"><input type="checkbox" name="en_alquiler"> <b>Alquiler</b></label><label class="f euro">Precio alquiler / mes<input name="precio_alquiler" data-num></label></div>
-      <div class="opbox" data-op="en_traspaso"><label class="chk" style="margin-bottom:8px"><input type="checkbox" name="en_traspaso"> <b>Traspaso</b></label><label class="f euro">Precio traspaso<input name="precio_traspaso" data-num></label></div>
       ${f.eur('gastos_comunidad', 'Gastos de comunidad / mes')}
       ${f.eur('ibi', 'I.B.I. / año')}
     </div>
