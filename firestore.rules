@@ -1,0 +1,45 @@
+rules_version = '2';
+
+// Pegar en Firebase Console > Firestore > Reglas.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function esAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          'troiayo@gmail.com',
+          'carlosaraujo@e-unna.com'  
+        ];
+    }
+
+    // Web pública: copia SOLO con campos públicos de los inmuebles publicados.
+    // El CRM la mantiene al día. Nunca se lee inmuebles/ desde la web.
+    match /web_inmuebles/{id} {
+      allow read: if true;
+      allow write: if esAdmin();
+    }
+
+    // Textos y datos de contacto públicos de la web.
+    match /web/{doc} {
+      allow read: if true;
+      allow write: if esAdmin();
+    }
+
+    // Formularios de la web: cualquiera puede CREAR una solicitud con campos válidos.
+    match /solicitudes/{id} {
+      allow create: if request.resource.data.keys().hasOnly(
+                        ['nombre', 'email', 'telefono', 'mensaje', 'inmueble_ref', 'estado', 'alta'])
+                    && request.resource.data.nombre is string
+                    && request.resource.data.nombre.size() > 0
+                    && request.resource.data.nombre.size() < 200
+                    && request.resource.data.estado == 'Nueva';
+      allow read, update, delete: if esAdmin();
+    }
+
+    // Todo lo demás (clientes, inmuebles, demandas, tareas, comentarios, config...): solo CRM.
+    match /{coleccion}/{id} {
+      allow read, write: if esAdmin();
+    }
+  }
+}

@@ -1,0 +1,7 @@
+datos/
+*.db
+*.xlsx
+*.txt
+serviceAccount*.json
+__pycache__/
+*.pyc

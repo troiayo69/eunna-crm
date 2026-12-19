@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inmueble - E-UNNA</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23fff'/%3E%3Ctext x='16' y='25' font-family='Arial Black,Arial' font-weight='900' font-size='26' fill='%23f57c00' text-anchor='middle'%3EE%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Open+Sans:wght@400;600;700&family=Roboto+Condensed:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/web.css">
+</head>
+<body>
+<div id="site-header"></div>
+
+<div class="wrap" id="main"><div class="noresults">Cargando…</div></div>
+<div id="site-footer"></div>
+<script type="module">
+import { cargarConfig, cabecera, pie, CFG, $, $$, qs, esc, eur, num, foto, inmueblePorRef, formHTML, formContacto } from './js/web.js';
+(async () => {
+  await cargarConfig(); cabecera('venta'); pie();
+  const ref = qs.get('ref');
+  const i = ref ? await inmueblePorRef(ref) : null;
+  if (!i) { $('#main').innerHTML = '<div class="noresults">Este inmueble ya no está disponible. <a href="venta.html" style="color:var(--orange)">Ver otros inmuebles</a></div>'; return; }
+  document.title = (i.titulo || i.tipo + ' en ' + (i.poblacion || '')) + ' - Ref. ' + i.ref + ' - E-UNNA';
+  const op = i.en_venta ? 'venta' : i.en_alquiler ? 'alquiler' : 'traspaso';
+  const fotos = i.fotos || [];
+  const feats = [[i.m2_construidos && num(i.m2_construidos) + ' m²', 'Construidos'], [i.m2_utiles && num(i.m2_utiles) + ' m²', 'Útiles'], [i.habitaciones, 'Habitaciones'], [i.banos, 'Baños'], [i.planta, 'Planta'], [i.anio, 'Año'], [i.cert_energetica, 'Cert. energético']].filter(x => x[0] !== null && x[0] !== undefined && x[0] !== '' && x[0] !== 0);
+  const extras = [['ascensor', 'Ascensor'], ['garaje', 'Garaje'], ['trastero', 'Trastero'], ['terraza', 'Terraza'], ['piscina', 'Piscina'], ['aire', 'Aire acondicionado'], ['balcon', 'Balcón']].filter(([k]) => i[k] === 1);
+  const tel = (CFG.telefono || '').replace(/\s/g, '');
+  $('#main').innerHTML = `
+    <div class="crumb"><a href="index.html">Inicio</a> › <a href="venta.html?op=${op}">${op === 'venta' ? 'Venta' : op === 'alquiler' ? 'Alquiler' : 'Traspaso'}</a> › Ref. ${i.ref}</div>
+    <div class="ficha"><div>
+      <h1>${esc(i.titulo || (i.tipo + ' en ' + (i.poblacion || '')))}</h1>
+      <div class="meta"><span>Ref. ${i.ref}</span><span>${esc(i.tipo || '')}</span><span>${esc([i.zona, i.poblacion].filter(Boolean).join(', '))}</span>${i.exclusiva ? '<span style="color:var(--orange);font-weight:700">EXCLUSIVA</span>' : ''}</div>
+      <div class="gal" id="gal">${fotos.length ? `<img id="gimg" src="${foto(fotos[0])}">${fotos.length > 1 ? '<button class="arr l" data-d="-1">‹</button><button class="arr r" data-d="1">›</button>' : ''}<span class="cnt" id="gcnt">1 / ${fotos.length}</span>` : '<div class="noresults" style="color:#bbb;padding-top:230px">Fotografías próximamente</div>'}</div>
+      ${fotos.length > 1 ? `<div class="thumbs" id="thumbs">${fotos.map((f, k) => `<img src="${foto(f)}" data-k="${k}" class="${k ? '' : 'on'}" loading="lazy">`).join('')}</div>` : ''}
+      ${feats.length ? `<div class="feats">${feats.map(([v, l]) => `<div><b>${esc(v)}</b><span>${l}</span></div>`).join('')}</div>` : ''}
+      ${i.descripcion ? `<h2 class="h-sub">Descripción</h2><div class="desc">${esc(i.descripcion)}</div>` : ''}
+      ${extras.length ? `<h2 class="h-sub">Características</h2><ul class="extras">${extras.map(([, l]) => `<li>${l}</li>`).join('')}</ul>` : ''}
+    </div>
+    <aside><div class="side-box">
+      ${i.en_venta ? `<div class="pr">${eur(i.precio_venta)}</div>` : ''}${i.en_alquiler ? `<div class="pr">${eur(i.precio_alquiler)}<small style="font-size:16px">/mes</small></div>` : ''}${i.en_traspaso ? `<div class="pr" style="font-size:24px">Traspaso ${eur(i.precio_traspaso)}</div>` : ''}
+      ${i.en_venta && i.precio_venta && i.m2_construidos ? `<div style="color:#888;margin-bottom:16px">${num(Math.round(i.precio_venta / i.m2_construidos))} €/m²</div>` : '<div style="margin-bottom:16px"></div>'}
+      <h3>¿Te interesa?</h3><p style="margin:0 0 12px;color:#777">Déjanos tus datos y te llamamos.</p>
+      ${formHTML('Hola, me interesa el inmueble con referencia ' + i.ref + '.')}
+      <a class="tel-big" href="tel:${tel}">&#9742; ${esc(CFG.telefono || '')}</a>
+      <a class="tel-big wa" target="_blank" href="https://wa.me/34${tel.replace(/^\+?34/, '')}?text=${encodeURIComponent('Hola, me interesa el inmueble Ref. ' + i.ref)}">WhatsApp</a>
+    </div></aside></div>`;
+  formContacto($('.form-web'), i.ref);
+  let k = 0;
+  const ir = n => { k = (n + fotos.length) % fotos.length; $('#gimg').src = foto(fotos[k]); $('#gcnt').textContent = `${k + 1} / ${fotos.length}`; $$('#thumbs img').forEach((t, j) => t.classList.toggle('on', j === k)); const th = $$('#thumbs img')[k]; th && th.scrollIntoView({block: 'nearest', inline: 'nearest', behavior: 'smooth'}); };
+  $$('#gal .arr').forEach(b => b.onclick = () => ir(k + Number(b.dataset.d)));
+  $$('#thumbs img').forEach(t => t.onclick = () => ir(Number(t.dataset.k)));
+  document.addEventListener('keydown', e => { if (fotos.length > 1 && e.key === 'ArrowRight') ir(k + 1); if (fotos.length > 1 && e.key === 'ArrowLeft') ir(k - 1); });
+})();
+</script>
+</body>
+</html>

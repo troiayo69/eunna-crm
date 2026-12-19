@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E-UNNA, Inmobiliaria en Valencia</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23fff'/%3E%3Ctext x='16' y='25' font-family='Arial Black,Arial' font-weight='900' font-size='26' fill='%23f57c00' text-anchor='middle'%3EE%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Open+Sans:wght@400;600;700&family=Roboto+Condensed:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/web.css">
+</head>
+<body>
+<div id="site-header"></div>
+
+<section class="hero" id="hero">
+  <div class="in"><div class="sub" id="hero-sub"></div><h1 id="hero-tit"></h1><a class="btn-o" id="hero-btn" href="venta.html">Ampliar Información</a></div>
+  <div class="searchbar-box" id="sb"></div>
+</section>
+<section class="section"><div class="wrap">
+  <h2 class="h-sec">Destacados en venta</h2>
+  <div class="cards" id="dest"></div>
+</div></section>
+<div id="site-footer"></div>
+<script type="module">
+import { cargarConfig, cabecera, pie, CFG, $, foto, buscadorHorizontal, buscar, tarjeta, activarCarruseles } from './js/web.js';
+(async () => {
+  await cargarConfig(); cabecera('inicio'); pie();
+  const hero = $('#hero');
+  if (CFG.hero_imagen) hero.style.backgroundImage = `url('${foto(CFG.hero_imagen)}')`;
+  $('#hero-tit').textContent = CFG.hero_titulo || '';
+  $('#hero-sub').textContent = CFG.hero_subtitulo || '';
+  if (CFG.hero_ref) $('#hero-btn').href = 'inmueble.html?ref=' + encodeURIComponent(CFG.hero_ref);
+  await buscadorHorizontal($('#sb'));
+  // el buscador va pegado abajo de la portada
+  const form = $('#sb form'); hero.appendChild(form); $('#sb').remove();
+  let lista = await buscar(new URLSearchParams('op=venta&destacado=1'));
+  if (!lista.length) lista = (await buscar(new URLSearchParams('op=venta'))).slice(0, 3);
+  $('#dest').innerHTML = lista.map(i => tarjeta(i)).join('') || '<div class="noresults">Próximamente nuevos inmuebles</div>';
+  activarCarruseles($('#dest'));
+})();
+</script>
+</body>
+</html>

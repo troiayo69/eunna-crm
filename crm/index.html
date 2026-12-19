@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EUNNA CRM</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23f57c00'/%3E%3Ctext x='16' y='23' font-family='Arial' font-weight='900' font-size='20' fill='white' text-anchor='middle'%3EE%3C/text%3E%3C/svg%3E">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('eunna-theme')||'light'}catch(e){}</script>
+<link rel="stylesheet" href="css/crm.css?v=3">
+</head>
+<body>
+<!-- Pantalla de acceso -->
+<div id="login" class="login-wrap" hidden>
+  <form class="card login-card" id="login-form">
+    <h2><span class="brand-e">E</span>UNNA <small>CRM</small></h2>
+    <label class="f">Correo<input id="l-mail" type="email" autocomplete="username" required></label>
+    <label class="f">Contraseña<input id="l-pass" type="password" autocomplete="current-password" required></label>
+    <p class="err" id="l-err"></p>
+    <button class="btn pri" type="submit">Entrar</button>
+  </form>
+</div>
+
+<!-- Aplicación -->
+<div id="shell" hidden>
+<header class="topbar">
+  <a class="brand" href="#/inmuebles"><span class="brand-e">E</span>UNNA <small>CRM</small></a>
+  <nav class="mainnav" id="mainnav">
+    <a href="#/inmuebles" data-nav="inmuebles"><i data-ico="build"></i><span>Inmuebles</span></a>
+    <a href="#/demandas" data-nav="demandas"><i data-ico="target"></i><span>Demandas</span></a>
+    <a href="#/clientes" data-nav="clientes"><i data-ico="users"></i><span>Clientes</span></a>
+    <a href="#/solicitudes" data-nav="solicitudes"><i data-ico="inbox"></i><span>Solicitudes</span><span class="pill-count" id="nav-sol"></span></a>
+    <a href="#/config" data-nav="config"><i data-ico="gear"></i><span>Configuración</span></a>
+  </nav>
+  <div class="top-right">
+    <div class="gsearch">
+      <i data-ico="search"></i>
+      <input id="gsearch" placeholder="Buscar ref., cliente, teléfono…" autocomplete="off">
+      <div class="gsearch-res" id="gsearch-res"></div>
+    </div>
+    <a class="iconbtn" href="../" target="_blank" title="Ver la web"><i data-ico="globe"></i></a>
+    <button class="iconbtn" id="themeBtn" title="Cambiar modo claro / oscuro"><i data-ico="moon"></i></button>
+    <button class="iconbtn" id="logout" title="Salir"><i data-ico="back"></i></button>
+  </div>
+</header>
+<main id="app"></main>
+</div>
+
+<div id="toasts"></div>
+<div class="modal-bg" id="modal"><div class="modal"><div id="modal-body"></div></div></div>
+<datalist id="dl-pob"><option>Valencia</option><option>Alboraya</option><option>Burjassot</option><option>Paterna</option><option>Mislata</option><option>Torrent</option><option>Xirivella</option><option>Tavernes Blanques</option><option>Almàssera</option><option>Meliana</option><option>Puçol</option><option>Sagunto</option></datalist>
+<script type="module" src="js/crm.js"></script>
+</body>
+</html>
