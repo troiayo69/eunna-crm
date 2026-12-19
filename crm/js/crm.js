@@ -44,6 +44,10 @@ const ICONS = {
   target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
   user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
   dash: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
+  cols: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>',
+  disk: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/>',
+  reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
 };
 const ico = n => `<i data-ico="${n}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n] || ''}</svg></i>`;
 const pintarIconos = (root = document) => root.querySelectorAll('i[data-ico]:empty').forEach(i => i.outerHTML = ico(i.dataset.ico));
@@ -329,6 +333,63 @@ function selectorCliente(box, claveId, onPick) {
 /* ======================================================================
    INMUEBLES
    ====================================================================== */
+// Columnas del listado de inmuebles. "def" = visible por defecto.
+const si = v => v ? '<span class="badge ok">Sí</span>' : '';
+const m2 = v => v ? num(v) + ' m²' : '';
+const COLS_INM = [
+  {k: 'foto', l: 'Foto', def: 1, td: i => fotoPrincipal(i) ? `<img class="thumb" loading="lazy" src="${fotoUrl(fotoPrincipal(i))}">` : '<div class="nophoto">Sin foto</div>'},
+  {k: 'modif', l: 'Modif.', def: 1, td: i => hace(i.modificado)},
+  {k: 'alta', l: 'Alta', td: i => fechaTxt(i.alta, false)},
+  {k: 'ref', l: 'Ref.', def: 1, td: i => `<a href="#/inmueble/${i.id}">${esc(i.ref)}</a>`},
+  {k: 'tipo', l: 'Tipo', def: 1, td: i => esc(i.tipo || '')},
+  {k: 'provincia', l: 'Provincia', td: i => esc(i.provincia || '')},
+  {k: 'poblacion', l: 'Población', def: 1, td: i => esc(i.poblacion || '')},
+  {k: 'zona', l: 'Zona', td: i => esc(i.zona || '')},
+  {k: 'direccion', l: 'Dirección', def: 1, td: i => esc(i.direccion || '')},
+  {k: 'alias', l: 'Alias', def: 1, td: i => i.alias ? `<a href="#/inmueble/${i.id}">${esc(i.alias)}</a>` : ''},
+  {k: 'propietario', l: 'Propietario', def: 1, td: i => { const c = cacheCli.get(i.propietario_id); return c ? `<a href="#/cliente/${c.id}">${esc(c.nombre)}</a>` : ''; }},
+  {k: 'calificacion', l: 'Calificación', def: 1, td: i => estrellas(i.calificacion || 0)},
+  {k: 'cp', l: 'C.P.', td: i => esc(i.cp || '')},
+  {k: 'planta', l: 'Planta', td: i => esc(i.planta ?? '')},
+  {k: 'hab', l: 'Hab.', def: 1, td: i => i.habitaciones ?? ''},
+  {k: 'wc', l: 'WC', def: 1, td: i => i.banos ?? ''},
+  {k: 'asc', l: 'Asc.', td: i => si(i.ascensor)},
+  {k: 'm2c', l: 'M. Cons', def: 1, num: 1, td: i => m2(i.m2_construidos)},
+  {k: 'm2u', l: 'M. Útil', num: 1, td: i => m2(i.m2_utiles)},
+  {k: 'm2p', l: 'M. Parc', num: 1, td: i => m2(i.m2_parcela)},
+  {k: 'venta', l: 'Venta', def: 1, num: 1, td: i => i.en_venta ? eur(i.precio_venta) : ''},
+  {k: 'alquiler', l: 'Alquiler', def: 1, num: 1, td: i => i.en_alquiler ? eur(i.precio_alquiler) : ''},
+  {k: 'traspaso', l: 'Traspaso', num: 1, td: i => i.en_traspaso ? eur(i.precio_traspaso) : ''},
+  {k: 'comunidad', l: 'Comunidad', num: 1, td: i => eur(i.gastos_comunidad)},
+  {k: 'ibi', l: 'IBI', num: 1, td: i => eur(i.ibi)},
+  {k: 'anio', l: 'Año', td: i => i.anio ?? ''},
+  {k: 'cert', l: 'Cert. energ.', td: i => esc(i.cert_energetica || '')},
+  {k: 'garaje', l: 'Garaje', td: i => si(i.garaje)},
+  {k: 'terraza', l: 'Terraza', td: i => si(i.terraza)},
+  {k: 'piscina', l: 'Piscina', td: i => si(i.piscina)},
+  {k: 'trastero', l: 'Trastero', td: i => si(i.trastero)},
+  {k: 'aire', l: 'Aire', td: i => si(i.aire)},
+  {k: 'amueblado', l: 'Amueblado', td: i => si(i.amueblado)},
+  {k: 'estado', l: 'Estado', def: 1, td: i => estadoBadge(i.estado)},
+  {k: 'exclusiva', l: 'Exclusiva', td: i => si(i.exclusiva)},
+  {k: 'destacado', l: 'Destacado', td: i => si(i.destacado)},
+  {k: 'web', l: 'Web', td: i => i.publicar_web ? '<span class="badge ok">Sí</span>' : '<span class="badge grey">No</span>'},
+];
+const COLS_INM_DEF = COLS_INM.filter(c => c.def).map(c => c.k);
+// La selección se guarda por usuario en Firestore (config/columnas_inmuebles_<uid>) y en este navegador.
+const colsDocId = () => 'columnas_inmuebles_v2_' + (auth.currentUser?.uid || 'x');
+const colsLocal = () => 'eunna-cols-inm-v2-' + (auth.currentUser?.uid || 'x');
+let colsInm = null;
+async function cargarColsInm() {
+  if (colsInm) return colsInm;
+  let guardadas = null;
+  try { guardadas = JSON.parse(localStorage.getItem(colsLocal()) || 'null'); } catch (e) {}
+  try { const d = (await getDoc(docRef('config', colsDocId()))).data(); if (d?.columnas) guardadas = d.columnas; } catch (e) {}
+  const validas = Array.isArray(guardadas) ? guardadas.filter(k => COLS_INM.some(c => c.k === k)) : [];
+  colsInm = validas.length ? validas : [...COLS_INM_DEF];
+  return colsInm;
+}
+
 const filtrosInm = {q: '', op: '', estado: 'Disponible', tipo: ''};
 async function vInmuebles() {
   app.innerHTML = `
@@ -339,32 +400,71 @@ async function vInmuebles() {
     <select id="f-op"><option value="">Venta / alquiler / traspaso</option><option value="en_venta">En venta</option><option value="en_alquiler">En alquiler</option><option value="en_traspaso">En traspaso</option></select>
     <select id="f-estado"><option value="">Todos los estados</option>${opts(ESTADOS)}</select>
     <select id="f-tipo"><option value="">Todos los tipos</option>${opts(TIPOS)}</select>
-    <span class="sp"></span><span class="muted">Muestra hasta 500 inmuebles</span></div>
+    <span class="sp"></span><span class="muted">Muestra hasta 500 inmuebles</span>
+    <div class="btngroup">
+      <div class="dd" id="cols-dd"><button type="button" class="btn" id="cols-btn" aria-haspopup="true" aria-expanded="false">${ico('cols')} Columnas</button>
+        <div class="dd-menu cols-menu" id="cols-menu" hidden></div></div>
+      <button type="button" class="btn" id="cols-save" data-tip="Guardar configuración columnas">${ico('disk')} Guardar columnas</button>
+      <button type="button" class="btn tip-r" id="cols-reset" data-tip="Reestablecer configuración columnas" aria-label="Reestablecer configuración columnas">${ico('reset')}</button>
+    </div></div>
     <div id="inm-list"></div></div>`;
   $('#f-op').value = filtrosInm.op; $('#f-estado').value = filtrosInm.estado; $('#f-tipo').value = filtrosInm.tipo;
   let todos = [];
+  let visibles = [...await cargarColsInm()];
+  const cargarPropietarios = async () => {
+    if (!visibles.includes('propietario')) return;
+    await Promise.all([...new Set(todos.map(i => i.propietario_id).filter(Boolean))].map(id => clientePorId(id).catch(() => null)));
+  };
   const cargar = async () => {
     todos = await leer('inmuebles', ...(filtrosInm.estado ? [where('estado', '==', filtrosInm.estado)] : []), limit(500));
+    await cargarPropietarios();
     pintar();
   };
   const pintar = () => {
     const q = filtrosInm.q.toLowerCase();
     const lista = todos.filter(i => (!filtrosInm.op || i[filtrosInm.op] == 1) && (!filtrosInm.tipo || i.tipo === filtrosInm.tipo) &&
-      (!q || [i.ref, i.alias, i.titulo, i.poblacion, i.direccion].some(v => String(v || '').toLowerCase().includes(q))))
+      (!q || [i.ref, i.alias, i.titulo, i.poblacion, i.direccion, i.zona].some(v => String(v || '').toLowerCase().includes(q))))
       .sort((a, b) => String(b.modificado || '').localeCompare(String(a.modificado || '')));
+    const cols = COLS_INM.filter(c => visibles.includes(c.k));
     $('#inm-count').textContent = `${lista.length} inmueble${lista.length === 1 ? '' : 's'}`;
-    $('#inm-list').innerHTML = !lista.length ? '<div class="empty">No hay inmuebles con estos filtros</div>' : `<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Foto</th><th>Modif.</th><th>Ref.</th><th>Tipo</th><th>Población</th><th>Dirección / alias</th><th>Hab.</th><th>Baños</th><th class="num">M²</th><th class="num">Venta</th><th class="num">Alquiler</th><th>Estado</th><th>Web</th></tr></thead><tbody>
-      ${lista.map(i => `<tr data-go="#/inmueble/${i.id}">
-        <td>${fotoPrincipal(i) ? `<img class="thumb" loading="lazy" src="${fotoUrl(fotoPrincipal(i))}">` : '<div class="nophoto">Sin foto</div>'}</td>
-        <td>${hace(i.modificado)}</td><td><a href="#/inmueble/${i.id}">${esc(i.ref)}</a></td><td>${esc(i.tipo || '')}</td><td>${esc(i.poblacion || '')}</td>
-        <td>${esc(i.direccion || '')}<div class="muted">${esc(i.alias || i.titulo || '')}</div></td>
-        <td>${i.habitaciones ?? ''}</td><td>${i.banos ?? ''}</td><td class="num">${i.m2_construidos ? num(i.m2_construidos) + ' m²' : ''}</td>
-        <td class="num">${i.en_venta ? eur(i.precio_venta) : ''}</td><td class="num">${i.en_alquiler ? eur(i.precio_alquiler) : ''}</td>
-        <td>${estadoBadge(i.estado)}</td>
-        <td>${i.publicar_web ? '<span class="badge ok">Sí</span>' : '<span class="badge grey">No</span>'}</td></tr>`).join('')}
+    $('#inm-list').innerHTML = !lista.length ? '<div class="empty">No hay inmuebles con estos filtros</div>' : `<div style="overflow-x:auto"><table class="tbl"><thead><tr>${cols.map(c => `<th${c.num ? ' class="num"' : ''}>${c.l}</th>`).join('')}</tr></thead><tbody>
+      ${lista.map(i => `<tr data-go="#/inmueble/${i.id}">${cols.map(c => `<td${c.num ? ' class="num"' : ''}>${c.td(i)}</td>`).join('')}</tr>`).join('')}
       </tbody></table></div>`;
     enlazarFilas($('#inm-list'));
   };
+  // ---- selector de columnas ----
+  const menu = $('#cols-menu'), btn = $('#cols-btn');
+  const pintarMenu = () => {
+    menu.innerHTML = COLS_INM.map(c => `<button type="button" class="dd-item${visibles.includes(c.k) ? ' on' : ''}" data-col="${c.k}"><span>${c.l}</span>${visibles.includes(c.k) ? ico('check') : ''}</button>`).join('');
+  };
+  const abrir = on => { menu.hidden = !on; btn.setAttribute('aria-expanded', on); btn.classList.toggle('on', on); if (on) pintarMenu(); };
+  btn.onclick = e => { e.stopPropagation(); abrir(menu.hidden); };
+  menu.onclick = async e => {
+    e.stopPropagation();
+    const b = e.target.closest('[data-col]'); if (!b) return;
+    const k = b.dataset.col;
+    if (visibles.includes(k)) { if (visibles.length === 1) return toast('Debe quedar al menos una columna', true); visibles = visibles.filter(x => x !== k); }
+    else visibles = COLS_INM.map(c => c.k).filter(x => x === k || visibles.includes(x));
+    colsInm = [...visibles];
+    pintarMenu();
+    if (k === 'propietario' && visibles.includes(k)) await cargarPropietarios();
+    pintar();
+  };
+  const cerrarFuera = e => { if (!document.body.contains(menu)) return document.removeEventListener('click', cerrarFuera); if (!e.target.closest('#cols-dd')) abrir(false); };
+  document.addEventListener('click', cerrarFuera);
+  $('#cols-save').onclick = async () => {
+    try { localStorage.setItem(colsLocal(), JSON.stringify(visibles)); } catch (e) {}
+    try { await setDoc(docRef('config', colsDocId()), {columnas: visibles, modificado: ahora()}); toast('Configuración de columnas guardada'); }
+    catch (e) { toast('Guardado solo en este navegador: ' + (e.message || e), true); }
+  };
+  $('#cols-reset').onclick = async () => {
+    visibles = [...COLS_INM_DEF]; colsInm = [...visibles];
+    try { localStorage.removeItem(colsLocal()); } catch (e) {}
+    try { await deleteDoc(docRef('config', colsDocId())); } catch (e) {}
+    if (!menu.hidden) pintarMenu();
+    pintar(); toast('Columnas reestablecidas');
+  };
+
   $('#f-q').oninput = e => { filtrosInm.q = e.target.value; pintar(); };
   $('#f-op').onchange = e => { filtrosInm.op = e.target.value; pintar(); };
   $('#f-tipo').onchange = e => { filtrosInm.tipo = e.target.value; pintar(); };
@@ -430,6 +530,7 @@ async function vInmueble(id, tabIni) {
         <div id="prop-sel" hidden></div>
         <button type="button" class="btn sm" id="prop-cambiar">${prop ? 'Cambiar' : 'Elegir propietario'}</button>
       </div>
+      <div class="f">Calificación<div data-stars-field="calificacion" data-value="${i.calificacion || 0}" style="padding-top:5px"></div></div>
       ${f.area('notas_internas', 'Notas internas (no se publican)')}
     </div>
   </div>
@@ -446,6 +547,7 @@ async function vInmueble(id, tabIni) {
     <div class="form">
       ${f.num('m2_construidos', 'm² construidos')}
       ${f.num('m2_utiles', 'm² útiles')}
+      ${f.num('m2_parcela', 'm² parcela')}
       ${f.num('habitaciones', 'Habitaciones')}
       ${f.num('banos', 'Baños')}
       ${f.num('anio', 'Año construcción')}
@@ -482,6 +584,7 @@ async function vInmueble(id, tabIni) {
   const marcar = () => { dirty = true; $('#savebar').classList.add('dirty'); $('#savemsg').textContent = 'Cambios sin guardar'; };
   app.addEventListener('input', e => { if (!e.target.closest('#gsearch')) marcar(); });
   app.addEventListener('change', e => { marcar(); opbox(); });
+  activarEstrellas($('#tp-principal'), marcar);
   saliendo = () => dirty;
   const opbox = () => $$('[data-op]', app).forEach(b => b.classList.toggle('on', $(`[name=${b.dataset.op}]`, app).checked));
   opbox();
