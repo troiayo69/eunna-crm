@@ -35,10 +35,10 @@
 </div></section>
 <div id="site-footer"></div>
 <script type="module">
-import { cargarConfig, cabecera, pie, CFG, $, $$, qs, esc, foto, filtros, buscar, tarjeta, activarCarruseles, limpiarVacios } from './js/web.js';
+import { cargarConfig, cabecera, pie, CFG, $, $$, qs, esc, foto, filtros, buscar, tarjeta, activarCarruseles, limpiarVacios, fondo } from './js/web.js';
 (async () => {
   await cargarConfig(); cabecera('venta'); pie();
-  if (CFG.banner_venta) $('#banner').style.backgroundImage = `url('${foto(CFG.banner_venta)}')`;
+  fondo($('#banner'), CFG.banner_venta, 'img/banner_venta.jpg');
   const f = await filtros();
   $('#s-tipo').insertAdjacentHTML('beforeend', f.tipos.map(t => `<option>${esc(t)}</option>`).join(''));
   $('#s-pob').insertAdjacentHTML('beforeend', f.poblaciones.map(t => `<option>${esc(t)}</option>`).join(''));

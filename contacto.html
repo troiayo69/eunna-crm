@@ -23,10 +23,10 @@
 </div></section>
 <div id="site-footer"></div>
 <script type="module">
-import { cargarConfig, cabecera, pie, CFG, $, foto, formHTML, formContacto } from './js/web.js';
+import { cargarConfig, cabecera, pie, CFG, $, foto, formHTML, formContacto, fondo } from './js/web.js';
 (async () => {
   await cargarConfig(); cabecera('contacto'); pie();
-  if (CFG.banner_equipo) $('#banner').style.backgroundImage = `url('${foto(CFG.banner_equipo)}')`;
+  fondo($('#banner'), CFG.banner_equipo, 'img/banner_equipo.jpg');
   $('#form').innerHTML = formHTML(); formContacto($('.form-web'));
   const tel = CFG.telefono || '';
   $('#datos').innerHTML = `<b>${CFG.empresa || ''}</b><br>${CFG.direccion || ''}<br>${CFG.cp_ciudad || ''}<br>&#9742; <a href="tel:${tel.replace(/\s/g, '')}" style="color:var(--orange)">${tel}</a>${CFG.email ? `<br>&#9993; <a href="mailto:${CFG.email}" style="color:var(--orange)">${CFG.email}</a>` : ''}`;

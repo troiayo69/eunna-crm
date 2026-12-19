@@ -55,7 +55,12 @@ const app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const eur = n => (n === null || n === undefined || n === '') ? '' : Number(n).toLocaleString('es-ES', {maximumFractionDigits: 0}) + ' €';
 const num = n => (n === null || n === undefined || n === '') ? '' : Number(n).toLocaleString('es-ES', {maximumFractionDigits: 2});
-const fotoUrl = f => f ? `https://firebasestorage.googleapis.com/v0/b/${storage.app.options.storageBucket}/o/${encodeURIComponent('fotos/' + f)}?alt=media` : '';
+const fotoUrl = f => !f ? '' : String(f).startsWith('http') ? f : `https://firebasestorage.googleapis.com/v0/b/${storage.app.options.storageBucket}/o/${encodeURIComponent('fotos/' + f)}?alt=media`;
+// SOLO PARA PRUEBAS: fotos de muestra (las de los destacados de la web) para los inmuebles que no tienen fotos.
+let MUESTRAS = [];
+fetch('../destacados.json', {cache: 'no-cache'}).then(r => r.json()).then(l => { MUESTRAS = l.map(i => (i.fotos || [])[0]).filter(Boolean); }).catch(() => {});
+const fotoMuestra = i => MUESTRAS.length ? MUESTRAS[Math.abs(parseInt(String(i.id).replace(/\D/g, '') || '0', 10)) % MUESTRAS.length] : '';
+const fotoPrincipal = i => (i.fotos && i.fotos[0]) || fotoMuestra(i);
 const parseFecha = s => { if (!s) return null; const d = new Date(String(s).replace(' ', 'T')); return isNaN(d) ? null : d; };
 const fechaTxt = (s, hora = true) => { const d = parseFecha(s); return d ? d.toLocaleDateString('es-ES') + (hora ? ' ' + d.toLocaleTimeString('es-ES', {hour: '2-digit', minute: '2-digit'}) : '') : ''; };
 const hace = s => { const d = parseFecha(s); if (!d) return ''; const dias = Math.floor((Date.now() - d) / 864e5); return dias < 1 ? 'hoy' : dias === 1 ? 'ayer' : `hace ${dias} días`; };
@@ -350,7 +355,7 @@ async function vInmuebles() {
     $('#inm-count').textContent = `${lista.length} inmueble${lista.length === 1 ? '' : 's'}`;
     $('#inm-list').innerHTML = !lista.length ? '<div class="empty">No hay inmuebles con estos filtros</div>' : `<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Foto</th><th>Modif.</th><th>Ref.</th><th>Tipo</th><th>Población</th><th>Dirección / alias</th><th>Hab.</th><th>Baños</th><th class="num">M²</th><th class="num">Venta</th><th class="num">Alquiler</th><th>Estado</th><th>Web</th></tr></thead><tbody>
       ${lista.map(i => `<tr data-go="#/inmueble/${i.id}">
-        <td>${i.fotos && i.fotos[0] ? `<img class="thumb" loading="lazy" src="${fotoUrl(i.fotos[0])}">` : '<div class="nophoto">Sin foto</div>'}</td>
+        <td>${fotoPrincipal(i) ? `<img class="thumb" loading="lazy" src="${fotoUrl(fotoPrincipal(i))}">` : '<div class="nophoto">Sin foto</div>'}</td>
         <td>${hace(i.modificado)}</td><td><a href="#/inmueble/${i.id}">${esc(i.ref)}</a></td><td>${esc(i.tipo || '')}</td><td>${esc(i.poblacion || '')}</td>
         <td>${esc(i.direccion || '')}<div class="muted">${esc(i.alias || i.titulo || '')}</div></td>
         <td>${i.habitaciones ?? ''}</td><td>${i.banos ?? ''}</td><td class="num">${i.m2_construidos ? num(i.m2_construidos) + ' m²' : ''}</td>
@@ -385,7 +390,7 @@ async function vInmueble(id, tabIni) {
     chk: (n, l) => `<label class="chk"><input type="checkbox" name="${n}"> ${l}</label>`,
   };
   const titulo = `${i.tipo || 'Inmueble'} en ${i.poblacion || ''}${i.alias || i.titulo ? ', ' + (i.alias || i.titulo) : ''}`;
-  const foto = i.fotos[0];
+  const foto = fotoPrincipal(i);
   app.innerHTML = `
   <div class="pagehead"><a class="btn" href="#/inmuebles">${ico('back')} Volver</a><h1>${ico('build')} ${nuevo ? 'Nuevo inmueble' : esc(titulo)}</h1><span class="sp"></span>
     ${nuevo ? '' : `${i.publicar_web ? `<a class="btn" target="_blank" href="../inmueble.html?ref=${esc(i.ref)}">${ico('eye')} Ver en la web</a>` : ''}
@@ -968,7 +973,9 @@ async function vConfig() {
   const general = (await getDoc(docRef('config', 'general'))).data() || {};
   const c = {...general};
   let equipo = Array.isArray(c.equipo) ? c.equipo : [], servicios = Array.isArray(c.servicios) ? c.servicios : [];
-  const imgPick = (k, label) => `<div class="f" style="gap:8px">${label}<div class="imgpick"><img id="img-${k}" src="${c[k] ? fotoUrl(c[k]) : ''}" alt=""><button class="btn" data-up="${k}">${ico('upload')} Cambiar imagen</button></div></div>`;
+  // Imágenes guardadas en el propio GitHub, por si Firebase Storage no responde (sin plan Blaze)
+  const IMG_REPO = {hero_imagen: '../img/portada.jpg', banner_venta: '../img/banner_venta.jpg', banner_equipo: '../img/banner_equipo.jpg'};
+  const imgPick = (k, label) => `<div class="f" style="gap:8px">${label}<div class="imgpick"><img id="img-${k}" src="${c[k] ? fotoUrl(c[k]) : IMG_REPO[k]}" data-def="${IMG_REPO[k]}" onerror="if(this.src.indexOf(this.dataset.def)<0)this.src=this.dataset.def" alt=""><button class="btn" data-up="${k}">${ico('upload')} Cambiar imagen</button></div></div>`;
   app.innerHTML = `
   <div class="pagehead"><h1>${ico('gear')} Configuración</h1><span class="sub">Datos de la empresa y contenido de la web pública</span><span class="sp"></span><a class="btn" href="../" target="_blank">${ico('globe')} Ver la web</a><button class="btn pri" id="save">${ico('save')} Guardar</button></div>
   <div class="card card-b" id="cfg">

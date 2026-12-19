@@ -20,10 +20,10 @@
 </div></section>
 <div id="site-footer"></div>
 <script type="module">
-import { cargarConfig, cabecera, pie, CFG, $, esc, foto } from './js/web.js';
+import { cargarConfig, cabecera, pie, CFG, $, esc, foto, fondo } from './js/web.js';
 (async () => {
   await cargarConfig(); cabecera('servicios'); pie();
-  if (CFG.banner_equipo) $('#banner').style.backgroundImage = `url('${foto(CFG.banner_equipo)}')`;
+  fondo($('#banner'), CFG.banner_equipo, 'img/banner_equipo.jpg');
   $('#servs').innerHTML = (CFG.servicios || []).map(s => `<div class="serv"><h3>${esc(s.titulo)}</h3><p>${esc(s.texto)}</p></div>`).join('');
 })();
 </script>
