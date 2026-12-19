@@ -362,6 +362,7 @@ const COLS_INM = [
   {k: 'traspaso', l: 'Traspaso', num: 1, td: i => i.en_traspaso ? eur(i.precio_traspaso) : ''},
   {k: 'comunidad', l: 'Comunidad', num: 1, td: i => eur(i.gastos_comunidad)},
   {k: 'ibi', l: 'IBI', num: 1, td: i => eur(i.ibi)},
+  {k: 'basuras', l: 'Basuras', num: 1, td: i => eur(i.basuras)},
   {k: 'anio', l: 'Año', td: i => i.anio ?? ''},
   {k: 'cert', l: 'Cert. energ.', td: i => esc(i.cert_energetica || '')},
   {k: 'garaje', l: 'Garaje', td: i => si(i.garaje)},
@@ -519,6 +520,7 @@ async function vInmueble(id, tabIni) {
       <div class="opbox" data-op="en_venta"><label class="chk" style="margin-bottom:8px"><input type="checkbox" name="en_venta"> <b>Venta</b></label><label class="f euro">Precio venta<input name="precio_venta" data-num></label></div>
       ${f.eur('gastos_comunidad', 'Gastos de comunidad / mes')}
       ${f.eur('ibi', 'I.B.I. / año')}
+      <div class="f c2 fgroup"><span>Basuras</span><div class="joined"><label class="euro"><input name="basuras" data-num inputmode="decimal" aria-label="Basuras"></label><input name="basuras_obs" placeholder="Observaciones" aria-label="Observaciones basuras"></div></div>
     </div>
     <div class="sec">Datos internos</div>
     <div class="form">
