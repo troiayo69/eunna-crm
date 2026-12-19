@@ -351,6 +351,7 @@ const COLS_INM = [
   {k: 'calificacion', l: 'Calificación', def: 1, td: i => estrellas(i.calificacion || 5)},
   {k: 'cp', l: 'C.P.', td: i => esc(i.cp || '')},
   {k: 'planta', l: 'Planta', td: i => esc(i.planta ?? '')},
+  {k: 'orientacion', l: 'Orientación', td: i => esc(i.orientacion || '')},
   {k: 'hab', l: 'Hab.', def: 1, td: i => i.habitaciones ?? ''},
   {k: 'wc', l: 'WC', def: 1, td: i => i.banos ?? ''},
   {k: 'asc', l: 'Asc.', td: i => si(i.ascensor)},
@@ -553,6 +554,7 @@ async function vInmueble(id, tabIni) {
       ${f.num('banos', 'Baños')}
       ${f.num('anio', 'Año construcción')}
       ${f.txt('planta', 'Planta')}
+      ${f.txt('orientacion', 'Orientación')}
       ${f.sel('cert_energetica', 'Certificado energético', CERTS)}
       <div class="c4 inline">${['ascensor|Ascensor', 'garaje|Garaje', 'terraza|Terraza', 'balcon|Balcón', 'piscina|Piscina', 'aire|Aire acondicionado', 'calefaccion|Calefacción', 'amueblado|Amueblado', 'trastero|Trastero'].map(s => { const [k, l] = s.split('|'); return f.chk(k, l); }).join('')}</div>
     </div>
