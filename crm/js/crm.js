@@ -16,7 +16,7 @@ const ORIGENES = ['', 'Web', 'Idealista', 'Fotocasa', 'Teléfono', 'Oficina', 'C
 const CERTS = ['', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'En trámite', 'Exento'];
 const EST_DEM = ['En proceso', 'Visitando', 'Negociando', 'Cerrada', 'Descartada'];
 const CAMPOS_WEB = ['ref', 'titulo', 'tipo', 'estado', 'en_venta', 'en_alquiler', 'en_traspaso', 'precio_venta', 'precio_alquiler', 'precio_traspaso', 'portada', 'destacado', 'exclusiva', 'etiqueta', 'etiqueta_color', 'provincia', 'poblacion', 'zona', 'planta', 'm2_construidos', 'm2_utiles', 'habitaciones', 'banos', 'anio', 'ascensor', 'garaje', 'terraza', 'piscina', 'aire', 'trastero', 'balcon', 'cert_energetica', 'descripcion'];
-const CLAVES_WEB = ['empresa', 'telefono', 'email', 'direccion', 'cp_ciudad', 'equipo', 'servicios', 'hero_imagen', 'hero_titulo', 'hero_subtitulo', 'banner_venta', 'banner_equipo'];
+const CLAVES_WEB = ['empresa', 'telefono', 'email', 'direccion', 'cp_ciudad', 'equipo', 'equipo_centrado', 'servicios', 'hero_imagen', 'hero_titulo', 'hero_subtitulo', 'banner_venta', 'banner_nosotros', 'banner_servicios', 'banner_contacto'];
 const NOMBRES = {'troiayo@gmail.com': 'César'}; // nombre que aparece en los comentarios; si falta, se usa el correo
 
 /* ---------- iconos ---------- */
@@ -1185,9 +1185,10 @@ async function vSolicitudes() {
 async function vConfig() {
   const general = (await getDoc(docRef('config', 'general'))).data() || {};
   const c = {...general};
+  if (!c.banner_nosotros && c.banner_equipo) c.banner_nosotros = c.banner_equipo; // el banner único de antes pasa a Quiénes somos
   let equipo = Array.isArray(c.equipo) ? c.equipo : [], servicios = Array.isArray(c.servicios) ? c.servicios : [];
   // Imágenes guardadas en el propio GitHub, por si Firebase Storage no responde (sin plan Blaze)
-  const IMG_REPO = {hero_imagen: '../img/portada.jpg', banner_venta: '../img/banner_venta.jpg', banner_equipo: '../img/banner_equipo.jpg'};
+  const IMG_REPO = {hero_imagen: '../img/portada.jpg', banner_venta: '../img/banner_venta.jpg', banner_nosotros: '../img/banner_nosotros.jpg', banner_servicios: '../img/banner_servicios.jpg', banner_contacto: '../img/banner_contacto.jpg'};
   const imgPick = (k, label) => `<div class="f" style="gap:8px">${label}<div class="imgpick"><img id="img-${k}" src="${c[k] ? fotoUrl(c[k]) : IMG_REPO[k]}" data-def="${IMG_REPO[k]}" onerror="if(this.src.indexOf(this.dataset.def)<0)this.src=this.dataset.def" alt=""><button class="btn" data-up="${k}">${ico('upload')} Cambiar imagen</button></div></div>`;
   app.innerHTML = `
   <div class="pagehead"><h1>${ico('gear')} Configuración</h1><span class="sub">Datos de la empresa y contenido de la web pública</span><span class="sp"></span><a class="btn" href="../" target="_blank">${ico('globe')} Ver la web</a><button class="btn pri" id="save">${ico('save')} Guardar</button></div>
@@ -1207,9 +1208,12 @@ async function vConfig() {
       <div class="c2">${imgPick('hero_imagen', 'Imagen de portada')}</div>
       <div class="c2"></div>
       <div class="c2">${imgPick('banner_venta', 'Banner página Venta')}</div>
-      <div class="c2">${imgPick('banner_equipo', 'Banner Quiénes somos / Servicios / Contacto')}</div>
+      <div class="c2">${imgPick('banner_nosotros', 'Banner Quiénes somos')}</div>
+      <div class="c2">${imgPick('banner_servicios', 'Banner Servicios')}</div>
+      <div class="c2">${imgPick('banner_contacto', 'Banner Contacto')}</div>
     </div>
     <div class="sec">Nuestro equipo</div>
+    <label class="chk" style="margin-bottom:10px"><input type="checkbox" name="equipo_centrado"> Que salga en el centro de la página en la web</label>
     <div id="equipo"></div><button class="btn sm" id="eq-add">${ico('plus')} Añadir persona</button>
     <input type="file" id="cfg-file" accept="image/*" hidden>
   </div>`;
@@ -1243,7 +1247,7 @@ async function vConfig() {
   $('#eq-add').onclick = () => { equipo.push({nombre: '', cargo: 'Agente Inmobiliario', ciudad: 'Valencia', foto: ''}); pintarEquipo(); };
   $('#save').onclick = async () => {
     const d = recoger(box);
-    for (const k of ['hero_imagen', 'banner_venta', 'banner_equipo']) d[k] = c[k] || '';
+    for (const k of ['hero_imagen', 'banner_venta', 'banner_nosotros', 'banner_servicios', 'banner_contacto']) d[k] = c[k] || '';
     d.equipo = equipo.filter(p => (p.nombre || '').trim()); d.servicios = servicios.filter(s => (s.titulo || '').trim());
     try {
       await setDoc(docRef('config', 'general'), d, {merge: true});
