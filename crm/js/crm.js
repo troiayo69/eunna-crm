@@ -347,7 +347,7 @@ const COLS_INM = [
   {k: 'zona', l: 'Zona', td: i => esc(i.zona || '')},
   {k: 'direccion', l: 'Dirección', def: 1, td: i => esc(i.direccion || '')},
   {k: 'alias', l: 'Alias', def: 1, td: i => i.alias ? `<a href="#/inmueble/${i.id}">${esc(i.alias)}</a>` : ''},
-  {k: 'propietario', l: 'Propietario', def: 1, td: i => { const c = cacheCli.get(i.propietario_id); return c ? `<a href="#/cliente/${c.id}">${esc(c.nombre)}</a>${c.telefono ? `<div class="muted">${esc(c.telefono)}</div>` : ''}` : ''; }},
+  {k: 'propietario', l: 'Propietario', def: 1, td: i => { const c = cacheCli.get(i.propietario_id); return c ? `<a href="#/cliente/${c.id}">${esc(c.nombre)}</a>` : ''; }},
   {k: 'calificacion', l: 'Calificación', def: 1, td: i => estrellas(i.calificacion || 0)},
   {k: 'cp', l: 'C.P.', td: i => esc(i.cp || '')},
   {k: 'planta', l: 'Planta', td: i => esc(i.planta ?? '')},
