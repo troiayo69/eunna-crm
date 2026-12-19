@@ -735,6 +735,15 @@ async function vInmueble(id, tabIni) {
   if (!nuevo) fotosUI(i);
 }
 
+/* Mensajes claros para los fallos de Firebase Storage */
+const errorStorage = e => ({
+  'storage/unauthorized': 'sin permiso para subir. Revisa las reglas de Storage o que tu correo esté verificado',
+  'storage/unauthenticated': 'la sesión ha caducado. Vuelve a entrar',
+  'storage/quota-exceeded': 'se ha superado la cuota de Storage',
+  'storage/retry-limit-exceeded': 'la conexión ha fallado. Inténtalo otra vez',
+  'storage/unknown': 'Storage no responde. ¿Está activado en la consola de Firebase?',
+}[e && e.code] || (e && e.message) || 'error desconocido');
+
 /* Fotos: se suben a Storage con su nombre original (sin reducir) y se guarda el orden en el inmueble */
 function fotosUI(i) {
   const grid = $('#photos'), drop = $('#drop'), file = $('#file'), prog = $('#prog');
@@ -742,6 +751,8 @@ function fotosUI(i) {
     await setDoc(docRef('inmuebles', i.id), {fotos: i.fotos, modificado: ahora()}, {merge: true});
     await sincronizarWeb({...i, modificado: ahora()});
     $('#n-fotos').textContent = i.fotos.length; pintar();
+    const heroImg = $('.hero-img img'), fp = fotoPrincipal(i);
+    if (heroImg && fp) heroImg.src = fotoUrl(fp);
   };
   const pintar = () => {
     grid.innerHTML = i.fotos.length ? i.fotos.map((n, k) => `<div class="ph-item" data-k="${k}">
@@ -771,7 +782,7 @@ function fotosUI(i) {
         const nombre = `${i.ref}_${Date.now().toString(36)}_${limpio}`;
         await uploadBytes(sref(storage, 'fotos/' + nombre), f, {contentType: f.type});
         i.fotos.push(nombre);
-      } catch (e) { toast(`${f.name}: ${e.message}`, 1); }
+      } catch (e) { toast(`${f.name}: ${errorStorage(e)}`, 1); }
       n++; prog.firstElementChild.style.width = (n / files.length * 100) + '%';
     }
     await persistir();
@@ -1208,7 +1219,8 @@ async function vConfig() {
   file.onchange = async () => {
     if (!file.files[0]) return;
     const nombre = 'web_' + Date.now().toString(36) + '_' + file.files[0].name.replace(/[^a-zA-Z0-9._-]/g, '_');
-    await uploadBytes(sref(storage, 'fotos/' + nombre), file.files[0], {contentType: file.files[0].type});
+    try { await uploadBytes(sref(storage, 'fotos/' + nombre), file.files[0], {contentType: file.files[0].type}); }
+    catch (e) { file.value = ''; return toast(`No se pudo subir la imagen: ${errorStorage(e)}`, 1); }
     file.value = ''; destino(nombre); toast('Imagen subida. Pulsa Guardar para aplicarla.');
   };
   $$('[data-up]', box).forEach(b => b.onclick = () => { destino = n => { c[b.dataset.up] = n; $('#img-' + b.dataset.up).src = fotoUrl(n); }; file.click(); });
