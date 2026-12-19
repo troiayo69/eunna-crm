@@ -576,7 +576,7 @@ async function vInmueble(id, tabIni) {
       ${f.txt('alias', 'Alias interno (no se publica)', 'c2')}
       <div class="f c2">Propietario
         <input type="hidden" name="propietario_id" data-num value="${i.propietario_id ?? ''}">
-        <div id="prop-box">${prop ? `<div class="match"><b style="flex:1">${esc(prop.nombre)}</b><span class="muted">${esc(prop.telefono || '')}</span><button type="button" class="btn sm" id="prop-quitar">Quitar</button></div>` : '<div class="muted">Sin propietario</div>'}</div>
+        <div id="prop-box"></div>
         <div id="prop-sel" hidden></div>
         <button type="button" class="btn sm" id="prop-cambiar">${prop ? 'Cambiar' : 'Elegir propietario'}</button>
       </div>
@@ -673,12 +673,25 @@ async function vInmueble(id, tabIni) {
   const maps = () => { const d = recoger(app); $('#maps').href = 'https://www.google.com/maps/search/' + encodeURIComponent([[d.direccion, d.numero].filter(Boolean).join(' '), d.cp, d.poblacion, d.provincia].filter(Boolean).join(', ')); };
   maps(); app.addEventListener('input', maps);
 
-  // propietario
+  // propietario: tabla con nombre, email (editable, se guarda en la ficha del cliente), teléfonos y contactos
+  let propCli = prop;
+  const pintarProp = () => {
+    const c = propCli;
+    $('#prop-box').innerHTML = !c ? '<div class="muted">Sin propietario</div>' : `<table class="tbl prop-tbl"><thead><tr><th>Nombre</th><th>Email</th><th>Teléfonos</th><th>Contactos</th><th></th></tr></thead><tbody><tr>
+      <td><a href="#/cliente/${c.id}">${esc(c.nombre)}</a></td>
+      <td><input type="email" id="prop-email" value="${esc(c.email || '')}" placeholder="Email del propietario" autocomplete="off"></td>
+      <td>${[c.telefono, c.telefono2].filter(Boolean).map(t => `<div><a href="tel:${telLimpio(t)}">${ico('phone')} ${esc(t)}</a></div>`).join('')}</td>
+      <td>${esc(c.contactos || c.contacto || '')}</td>
+      <td style="text-align:right"><button type="button" class="btn sm ghost danger" id="prop-quitar" title="Quitar propietario" aria-label="Quitar propietario">${ico('trash')}</button></td></tr></tbody></table>`;
+    pintarIconos($('#prop-box'));
+    $('#prop-cambiar').textContent = c ? 'Cambiar' : 'Elegir propietario';
+    if ($('#prop-quitar')) $('#prop-quitar').onclick = () => { propId = null; propCli = null; $('[name=propietario_id]', app).value = ''; pintarProp(); marcar(); };
+  };
+  pintarProp();
   $('#prop-cambiar').onclick = () => {
     const box = $('#prop-sel'); box.hidden = false;
-    selectorCliente(box, 'propietario', c => { propId = c.id; $('[name=propietario_id]', app).value = c.id; $('#prop-box').innerHTML = `<div class="match"><b style="flex:1">${esc(c.nombre)}</b><span class="muted">${esc(c.telefono || '')}</span></div>`; box.hidden = true; marcar(); });
+    selectorCliente(box, 'propietario', c => { propId = c.id; propCli = c; $('[name=propietario_id]', app).value = c.id; pintarProp(); box.hidden = true; marcar(); });
   };
-  if ($('#prop-quitar')) $('#prop-quitar').onclick = () => { propId = null; $('[name=propietario_id]', app).value = ''; $('#prop-box').innerHTML = '<div class="muted">Sin propietario</div>'; marcar(); };
 
   async function guardar() {
     const d = recoger(app);
@@ -692,6 +705,8 @@ async function vInmueble(id, tabIni) {
       if (nuevo) { id_ = await nextId('inmuebles'); d.id = id_; d.alta = ahora(); d.fotos = []; }
       const datos = {...d, id: id_, fotos: nuevo ? [] : i.fotos};
       await setDoc(docRef('inmuebles', id_), datos, {merge: true});
+      const em = $('#prop-email')?.value.trim();
+      if (propCli && em !== undefined && em !== (propCli.email || '')) { await setDoc(docRef('clientes', propCli.id), {email: em, modificado: ahora()}, {merge: true}); propCli.email = em; cacheCli.delete(propCli.id); }
       await sincronizarWeb(datos);
       dirty = false; saliendo = null;
       if (nuevo) { toast('Inmueble creado. Ya puedes subir fotos.'); location.hash = `#/inmueble/${id_}/fotos`; }
