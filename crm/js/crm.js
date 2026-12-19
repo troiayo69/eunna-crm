@@ -15,7 +15,7 @@ const GRUPOS = ['Comprador', 'Inquilino', 'Inversor', 'Vendedor', 'Arrendador', 
 const ORIGENES = ['', 'Web', 'Idealista', 'Fotocasa', 'Teléfono', 'Oficina', 'Cartel', 'Referido', 'Otro'];
 const CERTS = ['', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'En trámite', 'Exento'];
 const EST_DEM = ['En proceso', 'Visitando', 'Negociando', 'Cerrada', 'Descartada'];
-const CAMPOS_WEB = ['ref', 'titulo', 'tipo', 'estado', 'en_venta', 'en_alquiler', 'en_traspaso', 'precio_venta', 'precio_alquiler', 'precio_traspaso', 'destacado', 'exclusiva', 'provincia', 'poblacion', 'zona', 'planta', 'm2_construidos', 'm2_utiles', 'habitaciones', 'banos', 'anio', 'ascensor', 'garaje', 'terraza', 'piscina', 'aire', 'trastero', 'balcon', 'cert_energetica', 'descripcion'];
+const CAMPOS_WEB = ['ref', 'titulo', 'tipo', 'estado', 'en_venta', 'en_alquiler', 'en_traspaso', 'precio_venta', 'precio_alquiler', 'precio_traspaso', 'destacado', 'exclusiva', 'etiqueta', 'etiqueta_color', 'provincia', 'poblacion', 'zona', 'planta', 'm2_construidos', 'm2_utiles', 'habitaciones', 'banos', 'anio', 'ascensor', 'garaje', 'terraza', 'piscina', 'aire', 'trastero', 'balcon', 'cert_energetica', 'descripcion'];
 const CLAVES_WEB = ['empresa', 'telefono', 'email', 'direccion', 'cp_ciudad', 'equipo', 'servicios', 'hero_imagen', 'hero_titulo', 'hero_subtitulo', 'hero_ref', 'banner_venta', 'banner_equipo'];
 const NOMBRES = {'troiayo@gmail.com': 'César'}; // nombre que aparece en los comentarios; si falta, se usa el correo
 
@@ -85,7 +85,7 @@ function toast(msg, err) {
   $('#toasts').appendChild(t); setTimeout(() => t.remove(), err ? 5000 : 2600);
 }
 function modal(html, onReady) {
-  $('#modal-body').innerHTML = html; $('#modal').classList.add('on'); pintarIconos($('#modal'));
+  $('#modal .modal').classList.remove('wide'); $('#modal-body').innerHTML = html; $('#modal').classList.add('on'); pintarIconos($('#modal'));
   onReady && onReady($('#modal-body'));
 }
 const cerrarModal = () => $('#modal').classList.remove('on');
@@ -333,6 +333,40 @@ function selectorCliente(box, claveId, onPick) {
 /* ======================================================================
    INMUEBLES
    ====================================================================== */
+// Etiquetas promocionales (VENDIDO, RESERVADO...): lista editable en config/etiquetas.
+const ETIQ_DEF = [{texto: 'VENDIDO', color: '#e60000'}, {texto: 'RESERVADO', color: '#4cae3c'}, {texto: 'OPORTUNIDAD', color: '#3a87ad'}, {texto: 'NEGOCIANDO', color: '#d4c61a'}];
+const colorOk = c => /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#888888';
+let etiquetas = null;
+async function cargarEtiquetas() {
+  if (etiquetas) return etiquetas;
+  try { const d = (await getDoc(docRef('config', 'etiquetas'))).data(); etiquetas = Array.isArray(d?.lista) ? d.lista : null; } catch (e) {}
+  if (!etiquetas) etiquetas = ETIQ_DEF.map(x => ({...x}));
+  return etiquetas;
+}
+const guardarEtiquetas = () => setDoc(docRef('config', 'etiquetas'), {lista: etiquetas, modificado: ahora()});
+// Ventana para gestionar la lista. onCambio se llama al cerrarla.
+function gestionarEtiquetas(onCambio) {
+  const pintar = b => {
+    b.innerHTML = `<h3>Listado de textos promocionales</h3>
+      <table class="tbl etiq"><thead><tr><th>Cartel</th><th>Color</th><th style="width:90px;text-align:right"><button class="btn sm" data-add title="Añadir">${ico('plus')}</button></th></tr></thead><tbody>
+      ${etiquetas.map((e, k) => `<tr data-k="${k}"><td><input data-f="texto" value="${esc(e.texto)}" maxlength="30"></td><td><input type="color" data-f="color" value="${colorOk(e.color)}"></td>
+        <td style="text-align:right"><button class="btn sm danger" data-del="${k}" title="Eliminar">${ico('trash')}</button></td></tr>`).join('') || '<tr><td colspan="3" class="muted">Sin etiquetas</td></tr>'}
+      </tbody></table>
+      <div class="acts"><button class="btn" data-cerrar>Cerrar</button><button class="btn pri" data-ok>${ico('save')} Guardar</button></div>`;
+    pintarIconos(b);
+    const leerFilas = () => $$('tr[data-k]', b).forEach(tr => { const e = etiquetas[tr.dataset.k]; e.texto = $('[data-f=texto]', tr).value.trim().toUpperCase(); e.color = colorOk($('[data-f=color]', tr).value); });
+    $('[data-add]', b).onclick = () => { leerFilas(); etiquetas.push({texto: '', color: '#3a87ad'}); pintar(b); $$('[data-f=texto]', b).pop().focus(); };
+    $$('[data-del]', b).forEach(x => x.onclick = () => { leerFilas(); etiquetas.splice(Number(x.dataset.del), 1); pintar(b); });
+    $('[data-cerrar]', b).onclick = async () => { etiquetas = null; await cargarEtiquetas(); cerrarModal(); onCambio && onCambio(); };
+    $('[data-ok]', b).onclick = async () => {
+      leerFilas(); etiquetas = etiquetas.filter(e => e.texto);
+      try { await guardarEtiquetas(); toast('Etiquetas guardadas'); cerrarModal(); onCambio && onCambio(); } catch (e) { toast(e.message, 1); }
+    };
+  };
+  modal('', b => { $('#modal .modal').classList.add('wide'); pintar(b); });
+}
+const etiqBadge = (t, c) => t ? `<span class="etiq-badge" style="background:${colorOk(c)}">${esc(t)}</span>` : '';
+
 // Columnas del listado de inmuebles. "def" = visible por defecto.
 const si = v => v ? '<span class="badge ok">Sí</span>' : '';
 const m2 = v => v ? num(v) + ' m²' : '';
@@ -387,6 +421,7 @@ const COLS_INM = [
   {k: 'estado', l: 'Estado', def: 1, td: i => estadoBadge(i.estado)},
   {k: 'exclusiva', l: 'Exclusiva', td: i => si(i.exclusiva)},
   {k: 'destacado', l: 'Destacado', td: i => si(i.destacado)},
+  {k: 'etiqueta', l: 'Etiqueta', td: i => etiqBadge(i.etiqueta, i.etiqueta_color)},
   {k: 'web', l: 'Web', td: i => i.publicar_web ? '<span class="badge ok">Sí</span>' : '<span class="badge grey">No</span>'},
 ];
 const COLS_INM_DEF = COLS_INM.filter(c => c.def).map(c => c.k);
@@ -552,6 +587,7 @@ async function vInmueble(id, tabIni) {
     <div class="sec">Publicación</div>
     <div class="form">
       <div class="c4 inline">${f.chk('publicar_web', 'Publicar en la web')} ${f.chk('destacado', 'Destacado (portada)')} ${f.chk('exclusiva', 'Exclusiva')}</div>
+      <div class="f c2 fgroup"><span>Etiqueta promocional</span><div class="joined"><select name="etiqueta" id="etiq-sel" class="jsel"></select><button type="button" class="btn jbtn" id="etiq-gest" data-tip="Gestionar etiquetas" aria-label="Gestionar etiquetas">${ico('gear')}</button></div></div>
       ${f.txt('titulo', 'Título del anuncio (web)', 'c4')}
       ${f.area('descripcion', 'Descripción que verá el cliente en la web', 'c4')}
     </div>
@@ -613,6 +649,11 @@ async function vInmueble(id, tabIni) {
   <div class="savebar" id="savebar"><span class="dirty-dot"></span><span class="muted" id="savemsg">${nuevo ? 'Rellena los datos y guarda' : 'Sin cambios'}</span><span class="sp"></span><button class="btn pri" id="save2">${ico('save')} Guardar</button></div>`;
 
   const formEl = app;
+  const etiqOpts = () => { const sel = $('#etiq-sel'), v = sel.value || i.etiqueta || '';
+    const lista = etiquetas.some(e => e.texto === v) || !v ? etiquetas : [...etiquetas, {texto: v, color: i.etiqueta_color}];
+    sel.innerHTML = '<option value="">Ninguna</option>' + lista.map(e => `<option>${esc(e.texto)}</option>`).join(''); sel.value = v; };
+  await cargarEtiquetas(); etiqOpts();
+  $('#etiq-gest').onclick = () => gestionarEtiquetas(etiqOpts);
   rellenar(app, i);
   let dirty = false, propId = i.propietario_id ?? null;
   const marcar = () => { dirty = true; $('#savebar').classList.add('dirty'); $('#savemsg').textContent = 'Cambios sin guardar'; };
@@ -637,6 +678,7 @@ async function vInmueble(id, tabIni) {
     if (!d.ref || !String(d.ref).trim()) return toast('Pon la referencia del inmueble', 1);
     d.ref = String(d.ref).trim();
     d.propietario_id = propId;
+    d.etiqueta_color = d.etiqueta ? colorOk((etiquetas.find(e => e.texto === d.etiqueta) || {}).color || i.etiqueta_color) : null;
     d.modificado = ahora();
     try {
       let id_ = id;
