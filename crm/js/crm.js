@@ -348,20 +348,33 @@ const COLS_INM = [
   {k: 'direccion', l: 'Dirección', def: 1, td: i => esc(i.direccion || '')},
   {k: 'alias', l: 'Alias', def: 1, td: i => i.alias ? `<a href="#/inmueble/${i.id}">${esc(i.alias)}</a>` : ''},
   {k: 'propietario', l: 'Propietario', def: 1, td: i => { const c = cacheCli.get(i.propietario_id); return c ? `<a href="#/cliente/${c.id}">${esc(c.nombre)}</a>` : ''; }},
-  {k: 'calificacion', l: 'Calificación', def: 1, td: i => estrellas(i.calificacion || 0)},
+  {k: 'calificacion', l: 'Calificación', def: 1, td: i => estrellas(i.calificacion || 5)},
   {k: 'cp', l: 'C.P.', td: i => esc(i.cp || '')},
   {k: 'planta', l: 'Planta', td: i => esc(i.planta ?? '')},
+  {k: 'orientacion', l: 'Orientación', td: i => esc(i.orientacion || '')},
+  {k: 'interior', l: 'Interior', td: i => si(i.interior)},
+  {k: 'exterior', l: 'Exterior', td: i => si(i.exterior)},
+  {k: 'comedor', l: 'Comedor', td: i => si(i.comedor)},
+  {k: 'cocina', l: 'Cocina', td: i => si(i.cocina)},
+  {k: 'cocina_amueblada', l: 'Cocina amueblada', td: i => si(i.cocina_amueblada)},
+  {k: 'luz', l: 'Luz', td: i => si(i.luz)},
+  {k: 'gas', l: 'Gas', td: i => si(i.gas)},
+  {k: 'agua', l: 'Agua', td: i => si(i.agua)},
+  {k: 'telefono', l: 'Teléfono', td: i => si(i.telefono)},
+  {k: 'internet', l: 'Internet', td: i => si(i.internet)},
   {k: 'hab', l: 'Hab.', def: 1, td: i => i.habitaciones ?? ''},
   {k: 'wc', l: 'WC', def: 1, td: i => i.banos ?? ''},
+  {k: 'aseos', l: 'Aseos', td: i => i.aseos ?? ''},
   {k: 'asc', l: 'Asc.', td: i => si(i.ascensor)},
   {k: 'm2c', l: 'M. Cons', def: 1, num: 1, td: i => m2(i.m2_construidos)},
   {k: 'm2u', l: 'M. Útil', num: 1, td: i => m2(i.m2_utiles)},
-  {k: 'm2p', l: 'M. Parc', num: 1, td: i => m2(i.m2_parcela)},
+  {k: 'm2t', l: 'M. Terrazas', num: 1, td: i => m2(i.m2_terrazas)},
   {k: 'venta', l: 'Venta', def: 1, num: 1, td: i => i.en_venta ? eur(i.precio_venta) : ''},
   {k: 'alquiler', l: 'Alquiler', def: 1, num: 1, td: i => i.en_alquiler ? eur(i.precio_alquiler) : ''},
   {k: 'traspaso', l: 'Traspaso', num: 1, td: i => i.en_traspaso ? eur(i.precio_traspaso) : ''},
   {k: 'comunidad', l: 'Comunidad', num: 1, td: i => eur(i.gastos_comunidad)},
   {k: 'ibi', l: 'IBI', num: 1, td: i => eur(i.ibi)},
+  {k: 'basuras', l: 'Basuras', num: 1, td: i => eur(i.basuras)},
   {k: 'anio', l: 'Año', td: i => i.anio ?? ''},
   {k: 'cert', l: 'Cert. energ.', td: i => esc(i.cert_energetica || '')},
   {k: 'garaje', l: 'Garaje', td: i => si(i.garaje)},
@@ -370,6 +383,7 @@ const COLS_INM = [
   {k: 'trastero', l: 'Trastero', td: i => si(i.trastero)},
   {k: 'aire', l: 'Aire', td: i => si(i.aire)},
   {k: 'amueblado', l: 'Amueblado', td: i => si(i.amueblado)},
+  {k: 'planos', l: 'Planos', td: i => si(i.planos)},
   {k: 'estado', l: 'Estado', def: 1, td: i => estadoBadge(i.estado)},
   {k: 'exclusiva', l: 'Exclusiva', td: i => si(i.exclusiva)},
   {k: 'destacado', l: 'Destacado', td: i => si(i.destacado)},
@@ -479,6 +493,7 @@ async function vInmueble(id, tabIni) {
   const i = nuevo ? {tipo: 'Piso', estado: 'Disponible', en_venta: 1, provincia: 'Valencia', poblacion: 'Valencia', fotos: []} : await leerUno('inmuebles', id);
   if (!i) throw new Error('No existe el inmueble ' + id);
   i.fotos = i.fotos || [];
+  i.calificacion = i.calificacion || 5; // sin calificar = máxima
   const prop = await leerUno('clientes', i.propietario_id);
   const ncom = nuevo ? 0 : (await leer('comentarios', where('entidad', '==', 'inmueble'), where('entidad_id', '==', id))).length;
   const f = {
@@ -514,12 +529,11 @@ async function vInmueble(id, tabIni) {
       ${f.txt('ref', 'Referencia', '')}
       ${f.sel('estado', 'Estado', ESTADOS)}
       ${f.sel('tipo', 'Tipo', TIPOS)}
-      <div class="c4 inline"><small class="muted">Si no está en venta, alquiler o traspaso, no aparece en la web ni en las búsquedas de demandas.</small></div>
+      <div class="c4 inline"><small class="muted">Si no está en venta, no aparece en la web ni en las búsquedas de demandas.</small></div>
       <div class="opbox" data-op="en_venta"><label class="chk" style="margin-bottom:8px"><input type="checkbox" name="en_venta"> <b>Venta</b></label><label class="f euro">Precio venta<input name="precio_venta" data-num></label></div>
-      <div class="opbox" data-op="en_alquiler"><label class="chk" style="margin-bottom:8px"><input type="checkbox" name="en_alquiler"> <b>Alquiler</b></label><label class="f euro">Precio alquiler / mes<input name="precio_alquiler" data-num></label></div>
-      <div class="opbox" data-op="en_traspaso"><label class="chk" style="margin-bottom:8px"><input type="checkbox" name="en_traspaso"> <b>Traspaso</b></label><label class="f euro">Precio traspaso<input name="precio_traspaso" data-num></label></div>
       ${f.eur('gastos_comunidad', 'Gastos de comunidad / mes')}
       ${f.eur('ibi', 'I.B.I. / año')}
+      <div class="f c2 fgroup"><span>Basuras</span><div class="joined"><label class="euro"><input name="basuras" data-num inputmode="decimal" aria-label="Basuras"></label><input name="basuras_obs" placeholder="Observaciones" aria-label="Observaciones basuras"></div></div>
     </div>
     <div class="sec">Datos internos</div>
     <div class="form">
@@ -530,7 +544,7 @@ async function vInmueble(id, tabIni) {
         <div id="prop-sel" hidden></div>
         <button type="button" class="btn sm" id="prop-cambiar">${prop ? 'Cambiar' : 'Elegir propietario'}</button>
       </div>
-      <div class="f">Calificación<div data-stars-field="calificacion" data-value="${i.calificacion || 0}" style="padding-top:5px"></div></div>
+      <div class="f">Calificación<div data-stars-field="calificacion" data-value="${i.calificacion}" style="padding-top:5px"></div></div>
       ${f.area('notas_internas', 'Notas internas (no se publican)')}
     </div>
   </div>
@@ -547,13 +561,33 @@ async function vInmueble(id, tabIni) {
     <div class="form">
       ${f.num('m2_construidos', 'm² construidos')}
       ${f.num('m2_utiles', 'm² útiles')}
-      ${f.num('m2_parcela', 'm² parcela')}
+      <div class="f c2 fgroup"><span>m² terrazas</span><div class="joined"><label class="euro msq"><input name="m2_terrazas" data-num inputmode="decimal" aria-label="m² terrazas"></label><input name="m2_terrazas_obs" placeholder="Observaciones" aria-label="Observaciones terrazas"></div></div>
       ${f.num('habitaciones', 'Habitaciones')}
-      ${f.num('banos', 'Baños')}
+      <div class="f c2 fgroup"><span>Baños</span><div class="joined"><input name="banos" data-num inputmode="numeric" aria-label="Baños" class="jl"><input name="banos_obs" placeholder="Observaciones" aria-label="Observaciones baños"></div></div>
+      <div class="f c2 fgroup"><span>Nº aseos</span><div class="joined"><input name="aseos" data-num inputmode="numeric" aria-label="Nº aseos" class="jl"><input name="aseos_obs" placeholder="Observaciones" aria-label="Observaciones nº aseos"></div></div>
       ${f.num('anio', 'Año construcción')}
       ${f.txt('planta', 'Planta')}
+      ${f.txt('orientacion', 'Orientación')}
       ${f.sel('cert_energetica', 'Certificado energético', CERTS)}
-      <div class="c4 inline">${['ascensor|Ascensor', 'garaje|Garaje', 'terraza|Terraza', 'balcon|Balcón', 'piscina|Piscina', 'aire|Aire acondicionado', 'calefaccion|Calefacción', 'amueblado|Amueblado', 'trastero|Trastero'].map(s => { const [k, l] = s.split('|'); return f.chk(k, l); }).join('')}</div>
+      <div class="c4 inline">${['ascensor|Ascensor', 'garaje|Garaje', 'terraza|Terraza', 'balcon|Balcón', 'piscina|Piscina', 'calefaccion|Calefacción', 'trastero|Trastero', 'planos|Tiene planos'].map(s => { const [k, l] = s.split('|'); return f.chk(k, l); }).join('')}</div>
+    </div>
+    <div class="sec">Estancias y equipamiento</div>
+    <div class="form">
+      <div class="f c2 chkobs"><label class="chk"><input type="checkbox" name="interior"> <b>Interior</b></label><input name="interior_obs" placeholder="Observaciones" aria-label="Observaciones interior"></div>
+      <div class="f c2 chkobs"><label class="chk"><input type="checkbox" name="exterior"> <b>Exterior</b></label><input name="exterior_obs" placeholder="Observaciones" aria-label="Observaciones exterior"></div>
+      <div class="f c2 chkobs"><label class="chk"><input type="checkbox" name="comedor"> <b>Comedor</b></label><input name="comedor_obs" placeholder="Observaciones" aria-label="Observaciones comedor"></div>
+      <div class="f c2 chkobs"><label class="chk"><input type="checkbox" name="cocina"> <b>Cocina</b></label><input name="cocina_obs" placeholder="Observaciones" aria-label="Observaciones cocina"></div>
+      <div class="f c2 chkobs"><label class="chk"><input type="checkbox" name="cocina_amueblada"> <b>Cocina amueblada</b></label><input name="cocina_amueblada_obs" placeholder="Observaciones" aria-label="Observaciones cocina amueblada"></div>
+      <div class="f c2 chkobs"><label class="chk"><input type="checkbox" name="aire"> <b>Aire acondicionado</b></label><input name="aire_obs" placeholder="Observaciones" aria-label="Observaciones aire acondicionado"></div>
+      <div class="f c2 chkobs"><label class="chk"><input type="checkbox" name="amueblado"> <b>Amueblado</b></label><input name="amueblado_obs" placeholder="Observaciones" aria-label="Observaciones amueblado"></div>
+    </div>
+    <div class="sec">Suministros</div>
+    <div class="form">
+      <div class="f c2 chkobs"><label class="chk"><input type="checkbox" name="luz"> <b>Luz</b></label><input name="luz_obs" placeholder="Observaciones" aria-label="Observaciones luz"></div>
+      <div class="f c2 chkobs"><label class="chk"><input type="checkbox" name="gas"> <b>Gas</b></label><input name="gas_obs" placeholder="Observaciones" aria-label="Observaciones gas"></div>
+      <div class="f c2 chkobs"><label class="chk"><input type="checkbox" name="agua"> <b>Agua</b></label><input name="agua_obs" placeholder="Observaciones" aria-label="Observaciones agua"></div>
+      <div class="f c2 chkobs"><label class="chk"><input type="checkbox" name="telefono"> <b>Teléfono</b></label><input name="telefono_obs" placeholder="Observaciones" aria-label="Observaciones teléfono"></div>
+      <div class="f c2 chkobs"><label class="chk"><input type="checkbox" name="internet"> <b>Internet</b></label><input name="internet_obs" placeholder="Observaciones" aria-label="Observaciones internet"></div>
     </div>
   </div>
   <div class="tabpanel" id="tp-localizacion" hidden>
