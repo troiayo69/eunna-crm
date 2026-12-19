@@ -356,7 +356,6 @@ const COLS_INM = [
   {k: 'asc', l: 'Asc.', td: i => si(i.ascensor)},
   {k: 'm2c', l: 'M. Cons', def: 1, num: 1, td: i => m2(i.m2_construidos)},
   {k: 'm2u', l: 'M. Útil', num: 1, td: i => m2(i.m2_utiles)},
-  {k: 'm2p', l: 'M. Parc', num: 1, td: i => m2(i.m2_parcela)},
   {k: 'venta', l: 'Venta', def: 1, num: 1, td: i => i.en_venta ? eur(i.precio_venta) : ''},
   {k: 'alquiler', l: 'Alquiler', def: 1, num: 1, td: i => i.en_alquiler ? eur(i.precio_alquiler) : ''},
   {k: 'traspaso', l: 'Traspaso', num: 1, td: i => i.en_traspaso ? eur(i.precio_traspaso) : ''},
@@ -548,7 +547,6 @@ async function vInmueble(id, tabIni) {
     <div class="form">
       ${f.num('m2_construidos', 'm² construidos')}
       ${f.num('m2_utiles', 'm² útiles')}
-      ${f.num('m2_parcela', 'm² parcela')}
       ${f.num('habitaciones', 'Habitaciones')}
       ${f.num('banos', 'Baños')}
       ${f.num('anio', 'Año construcción')}
