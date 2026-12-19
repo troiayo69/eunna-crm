@@ -390,6 +390,7 @@ const COLS_INM = [
   {k: 'agente', l: 'Agente', td: i => esc(i.agente || '')},
   {k: 'propietario', l: 'Propietario', def: 1, td: i => { const c = cacheCli.get(i.propietario_id); return c ? `<a href="#/cliente/${c.id}">${esc(c.nombre)}</a>` : ''; }},
   {k: 'calificacion', l: 'Calificación', def: 1, td: i => estrellas(i.calificacion || 5)},
+  {k: 'ref_catastral', l: 'Ref. catastral', td: i => esc(i.ref_catastral || '')},
   {k: 'cp', l: 'C.P.', td: i => esc(i.cp || '')},
   {k: 'planta', l: 'Planta', td: i => esc(i.planta ?? '')},
   {k: 'orientacion', l: 'Orientación', td: i => esc(i.orientacion || '')},
@@ -649,6 +650,7 @@ async function vInmueble(id, tabIni) {
       ${f.txt('bloque', 'Bloque')}
       ${f.txt('escalera', 'Escalera')}
       ${f.txt('parcela', 'Parcela')}
+      ${f.txt('ref_catastral', 'Referencia catastral', 'c2')}
       <label class="f"><span>Mapa web <span class="muted" style="font-weight:400;cursor:help" title="Qué se enseña en la web pública: nada, la zona aproximada o la ubicación exacta. De momento la web no muestra mapa; queda guardado para cuando lo tenga.">ⓘ</span></span><select name="mapa_web"><option value="ocultar">Ocultar mapa</option><option value="zona">Zona aproximada</option><option value="exacta">Ubicación exacta</option></select></label>
       <div class="f" style="justify-content:flex-end"><a class="btn" id="maps" target="_blank">${ico('globe')} Ver en Google Maps</a></div>
     </div>
