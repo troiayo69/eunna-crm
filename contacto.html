@@ -37,7 +37,7 @@
 import { cargarConfig, cabecera, pie, CFG, $, esc, fondo, enviarSolicitud } from './js/web.js';
 (async () => {
   await cargarConfig(); cabecera('contacto'); pie();
-  fondo($('#banner'), CFG.banner_equipo, 'img/banner_equipo.jpg');
+  fondo($('#banner'), CFG.banner_contacto, 'img/banner_contacto.jpg');
   const TIPOS = ['Piso', 'Ático', 'Bajo', 'Dúplex', 'Estudio', 'Casa / Chalet', 'Adosado', 'Local comercial', 'Oficina', 'Nave', 'Plaza de garaje', 'Trastero', 'Terreno', 'Edificio'];
   const f = $('#cform'), ok = $('.ok', f), err = $('.err', f);
   f.tipo.insertAdjacentHTML('beforeend', TIPOS.map(t => `<option>${esc(t)}</option>`).join(''));
