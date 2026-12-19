@@ -529,6 +529,7 @@ async function vInmueble(id, tabIni) {
   if (!i) throw new Error('No existe el inmueble ' + id);
   i.fotos = i.fotos || [];
   i.calificacion = i.calificacion || 5; // sin calificar = máxima
+  i.mapa_web = i.mapa_web || 'ocultar';
   const prop = await leerUno('clientes', i.propietario_id);
   const ncom = nuevo ? 0 : (await leer('comentarios', where('entidad', '==', 'inmueble'), where('entidad_id', '==', id))).length;
   const f = {
@@ -602,7 +603,6 @@ async function vInmueble(id, tabIni) {
       <div class="f c2 fgroup"><span>Baños</span><div class="joined"><input name="banos" data-num inputmode="numeric" aria-label="Baños" class="jl"><input name="banos_obs" placeholder="Observaciones" aria-label="Observaciones baños"></div></div>
       <div class="f c2 fgroup"><span>Nº aseos</span><div class="joined"><input name="aseos" data-num inputmode="numeric" aria-label="Nº aseos" class="jl"><input name="aseos_obs" placeholder="Observaciones" aria-label="Observaciones nº aseos"></div></div>
       ${f.num('anio', 'Año construcción')}
-      ${f.txt('planta', 'Planta')}
       ${f.txt('orientacion', 'Orientación')}
       ${f.sel('cert_energetica', 'Certificado energético', CERTS)}
       <div class="c4 inline">${['ascensor|Ascensor', 'garaje|Garaje', 'terraza|Terraza', 'balcon|Balcón', 'piscina|Piscina', 'calefaccion|Calefacción', 'trastero|Trastero', 'planos|Tiene planos'].map(s => { const [k, l] = s.split('|'); return f.chk(k, l); }).join('')}</div>
@@ -633,7 +633,14 @@ async function vInmueble(id, tabIni) {
       <label class="f">Población<input name="poblacion" list="dl-pob"></label>
       ${f.txt('zona', 'Zona / barrio')}
       ${f.txt('direccion', 'Dirección (no se publica en la web)', 'c2')}
+      ${f.txt('numero', 'Número')}
+      ${f.txt('letra', 'Letra')}
       ${f.txt('cp', 'Código postal')}
+      ${f.txt('planta', 'Planta')}
+      ${f.txt('bloque', 'Bloque')}
+      ${f.txt('escalera', 'Escalera')}
+      ${f.txt('parcela', 'Parcela')}
+      <label class="f"><span>Mapa web <span class="muted" style="font-weight:400;cursor:help" title="Qué se enseña en la web pública: nada, la zona aproximada o la ubicación exacta. De momento la web no muestra mapa; queda guardado para cuando lo tenga.">ⓘ</span></span><select name="mapa_web"><option value="ocultar">Ocultar mapa</option><option value="zona">Zona aproximada</option><option value="exacta">Ubicación exacta</option></select></label>
       <div class="f" style="justify-content:flex-end"><a class="btn" id="maps" target="_blank">${ico('globe')} Ver en Google Maps</a></div>
     </div>
   </div>
@@ -663,7 +670,7 @@ async function vInmueble(id, tabIni) {
   saliendo = () => dirty;
   const opbox = () => $$('[data-op]', app).forEach(b => b.classList.toggle('on', $(`[name=${b.dataset.op}]`, app).checked));
   opbox();
-  const maps = () => { const d = recoger(app); $('#maps').href = 'https://www.google.com/maps/search/' + encodeURIComponent([d.direccion, d.cp, d.poblacion, d.provincia].filter(Boolean).join(', ')); };
+  const maps = () => { const d = recoger(app); $('#maps').href = 'https://www.google.com/maps/search/' + encodeURIComponent([[d.direccion, d.numero].filter(Boolean).join(' '), d.cp, d.poblacion, d.provincia].filter(Boolean).join(', ')); };
   maps(); app.addEventListener('input', maps);
 
   // propietario
