@@ -1078,7 +1078,7 @@ async function vCliente(id, tabIni) {
     ${nuevo ? '' : `<a class="btn" href="#/inmueble/nuevo">${ico('build')} Captar inmueble</a><button class="btn danger" id="del">${ico('trash')} Eliminar</button>`}
     <button class="btn pri" id="save">${ico('save')} Guardar</button></div>
   ${nuevo ? '' : `<div class="card hero" style="align-items:center">
-    <div style="text-align:center;width:110px"><div class="avatar" style="width:72px;height:72px;font-size:24px;margin:0 auto 6px">${iniciales(c.nombre)}</div><span class="badge grey">${esc(c.codigo_mobilia || c.id)}</span></div>
+    <div style="text-align:center;width:110px"><div class="avatar" id="cli-foto" title="Pulsa para ${c.foto ? 'cambiar' : 'poner'} la foto" style="width:72px;height:72px;font-size:24px;margin:0 auto 6px;cursor:pointer;overflow:hidden">${c.foto ? `<img src="${esc(c.foto)}" alt="" style="width:100%;height:100%;object-fit:cover">` : iniciales(c.nombre)}</div><input type="file" id="cli-foto-file" accept="image/*" hidden><span class="badge grey">${esc(c.codigo_mobilia || c.id)}</span></div>
     <div style="flex:1"><div class="facts" style="margin:6px 0 10px">${c.ultimo_contacto ? `<span>Último contacto <b>${fechaTxt(c.ultimo_contacto)}</b></span>` : ''}
       ${dd !== null && dd > 7 ? `<span class="warn-txt">⚠ ${dd} días sin contacto</span>` : ''}</div>
       <span class="${grupoCls(c.grupo)}">${esc((c.grupo || '').toUpperCase())}</span></div>
@@ -1152,6 +1152,24 @@ async function vCliente(id, tabIni) {
     } catch (e) { toast(e.message, 1); }
   }
   $('#save').onclick = guardar; $('#save2').onclick = guardar;
+  // Foto del cliente: se reduce a 300 px y se guarda dentro de su ficha (privada, solo CRM).
+  if ($('#cli-foto')) {
+    const ff = $('#cli-foto-file');
+    $('#cli-foto').onclick = () => ff.click();
+    ff.onchange = async () => {
+      const f = ff.files[0]; ff.value = ''; if (!f) return;
+      try {
+        const img = await createImageBitmap(f);
+        const lado = Math.min(img.width, img.height), T = 300, cv = document.createElement('canvas');
+        cv.width = cv.height = T;
+        cv.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, T, T);
+        const foto = cv.toDataURL('image/jpeg', 0.85);
+        await setDoc(docRef('clientes', id), {foto, modificado: ahora()}, {merge: true});
+        $('#cli-foto').innerHTML = `<img src="${foto}" alt="" style="width:100%;height:100%;object-fit:cover">`;
+        toast('Foto guardada ✓');
+      } catch (e) { toast('No se pudo guardar la foto: ' + e.message, 1); }
+    };
+  }
   if ($('#cumple-prueba')) $('#cumple-prueba').onclick = async e => {
     const b = e.currentTarget;
     if (!(await confirmar(`Enviar ahora la felicitación de cumpleaños a ${c.nombre} (${c.email})`, 'Enviar'))) return;
