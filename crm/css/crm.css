@@ -110,6 +110,10 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--primary);padding:
 .tbl tbody tr{cursor:pointer}
 .tbl tbody tr:hover td{background:var(--primary-soft)}
 .tbl .num{text-align:right;white-space:nowrap}
+.tbl th.sortable{cursor:pointer;user-select:none}
+.tbl th.sortable:hover{color:var(--primary)}
+.tbl th .sort-ico{margin-left:6px;font-size:11px;color:var(--muted,#9aa);opacity:.55}
+.tbl th.sorted .sort-ico{color:var(--primary);opacity:1;font-weight:700}
 .thumb{width:84px;height:58px;border-radius:5px;object-fit:cover;background:var(--panel2);display:block}
 .nophoto{width:84px;height:58px;border-radius:5px;background:var(--panel2);border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px}
 .ref{display:inline-block;background:var(--bad-soft);color:var(--bad);font-weight:600;font-size:12.5px;border-radius:5px;padding:3px 9px}
@@ -246,12 +250,13 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--primary);padding:
 .btngroup .btn.on{border-color:var(--primary);color:var(--primary);background:var(--primary-soft)}
 .dd{position:relative;display:inline-flex}
 .dd-menu{position:absolute;right:0;top:calc(100% + 4px);z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.15);padding:6px}
-.cols-menu{display:grid;grid-template-columns:repeat(2,190px);gap:2px 8px;max-height:70vh;overflow:auto}
+.cols-menu{display:grid;grid-template-columns:repeat(3,190px);gap:2px 8px;max-height:70vh;overflow:auto}
 .cols-menu[hidden]{display:none}
 .dd-item{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:0;background:transparent;color:var(--text);font:inherit;font-size:13.5px;text-align:left;padding:5px 8px;border-radius:4px;cursor:pointer}
 .dd-item:hover{background:var(--primary-soft)}
 .dd-item.on{background:var(--panel2)}
 .dd-item i[data-ico]{width:15px;height:15px}
+@media(max-width:900px){.cols-menu{grid-template-columns:repeat(2,190px)}}
 @media(max-width:600px){.cols-menu{grid-template-columns:1fr;width:220px}}
 [data-tip]{position:relative}
 [data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#222;color:#fff;font-size:12.5px;font-weight:400;white-space:nowrap;padding:6px 10px;border-radius:5px;pointer-events:none;z-index:70}
