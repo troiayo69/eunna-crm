@@ -380,6 +380,7 @@ const LISTAS = {
   poblaciones: {titulo: 'Poblaciones', def: ['Valencia', 'Alboraya', 'Burjassot', 'Paterna', 'Mislata', 'Torrent', 'Xirivella', 'Tavernes Blanques', 'Almàssera', 'Meliana', 'Puçol', 'Sagunto'], campo: 'poblacion', col: 'demandas'},
   zonas: {titulo: 'Zonas', def: [], campo: 'zona', col: 'demandas'},
   subzonas: {titulo: 'Subzonas', def: [], campo: 'subzona', col: 'demandas'},
+  vistas: {titulo: 'Vistas', def: ['Mar', 'Montaña', 'Ciudad', 'Despejadas', 'Jardín', 'Piscina'], campo: 'vistas', col: 'demandas'},
   fases: {titulo: 'Fases de demanda', def: ['Sin fase definida', 'EN ESPERA', 'PRIMER CONTACTO', 'VISITANDO', 'NEGOCIANDO', 'FIRMA CONTRATO', 'NOTARIO'], campo: 'fase', col: 'demandas'},
 };
 const listas = {};
@@ -1307,6 +1308,11 @@ async function coincidencias(d) {
     if (d.poblacion && !norm(i.poblacion).includes(norm(d.poblacion))) return false;
     if (d.zona && !norm(i.zona).includes(norm(d.zona))) return false;
     if (d.subzona && !norm(i.subzona || i.zona).includes(norm(d.subzona))) return false;
+    // Distribución: solo descarta si el inmueble tiene el dato y no llega
+    const fuera = (val, min, max) => { val = Number(val); return !!val && ((min && val < min) || (max && val > max)); };
+    if (fuera(i.m2_construidos, d.m2c_desde, d.m2c_hasta) || fuera(i.m2_utiles, d.m2u_desde, d.m2u_hasta)) return false;
+    if (fuera(i.habitaciones, d.hab_desde, d.hab_hasta) || fuera(i.banos, d.banos_desde, null)) return false;
+    if (d.ascensor_req === 'Sí' && i.ascensor === 0) return false;
     // Por repercusión se compara el precio por m² construido
     const m2 = Number(i.m2_construidos) || 0, v = d.tipo_cruce === 'repercusion' ? (p && m2 ? p / m2 : null) : p;
     if (d.importes_manual == 1 && (d.precio_min || d.precio_max)) {
@@ -1316,6 +1322,40 @@ async function coincidencias(d) {
     return true;
   }).map(i => ({...i, _precio: precioOp(i)}));
 }
+
+// Pestaña Distribución de la demanda (como en Mobilia): rangos, mínimos y casillas.
+const dRango = (l, k, ud = '') => `<div class="f">${l}<div style="display:flex;gap:8px"><input name="${k}_desde" data-num placeholder="Desde${ud}"><input name="${k}_hasta" data-num placeholder="Hasta${ud}"></div></div>`;
+const dMin = (l, k, ud = '') => `<label class="f">${l}<input name="${k}_desde" data-num placeholder="Desde${ud}"></label>`;
+const dChk = (l, k) => `<label class="chk"><input type="checkbox" name="${k}"> ${l}</label>`;
+const OTRAS_CARAC = [['Interior', 'interior'], ['Exterior', 'exterior'], ['Cocina', 'cocina'], ['Cocina amueblada', 'cocina_amueblada'], ['Amueblado', 'amueblado'], ['Comedor', 'comedor'], ['Vestuarios', 'vestuarios'], ['Sala de descanso', 'sala_descanso'], ['Divisiones', 'divisiones'], ['Escaparate', 'escaparate'], ['Buhardilla', 'buhardilla'], ['Altillo', 'altillo'], ['Zona comercial', 'zona_comercial']];
+const panelDistribucion = () => `
+    <div class="sec" style="margin-top:4px">Superficies</div>
+    <div class="form" style="grid-template-columns:1fr 1fr">
+      ${dRango('Metros construidos', 'm2c', ' m²')}${dRango('Metros parcela', 'm2p', ' m²')}
+      ${dRango('Metros útiles', 'm2u', ' m²')}
+      <label class="f">Calificación del suelo<select name="calif_suelo"><option value="">Cualquier calificación de suelo</option>${opts(['Urbano', 'Urbanizable', 'Rústico', 'Industrial'])}</select></label>
+      ${dMin('Metros terraza', 'm2_terraza', ' m²')}${dMin('Metros jardín', 'm2_jardin', ' m²')}
+      ${dMin('Metros parking', 'm2_parking', ' m²')}${dMin('Metros garaje', 'm2_garaje', ' m²')}
+      ${dMin('Metros planta baja', 'm2_pb', ' m²')}${dMin('Metros fachada', 'm2_fachada', ' m²')}
+    </div>
+    <div class="sec">Distribución</div>
+    <div class="form" style="grid-template-columns:1fr 1fr">
+      ${dRango('Nº habitaciones', 'hab')}<div class="f" style="justify-content:flex-end;padding-bottom:8px">${dChk('Habitación en planta baja', 'hab_pb')}</div>
+      ${dMin('Nº baños', 'banos')}${dMin('Nº aseos', 'aseos')}
+      ${dMin('Nº plazas garaje', 'plazas_garaje')}${dMin('Nº plazas parking', 'plazas_parking')}
+      ${dMin('Nº chimeneas', 'chimeneas')}${dMin('Nº trasteros', 'trasteros')}
+      ${dMin('Nº terrazas/balcones', 'terrazas')}${dRango('Altura planta', 'planta')}
+      ${dMin('Altura techo', 'techo', ' m')}
+      <label class="f">Ascensor<select name="ascensor_req">${opts(['', 'Sí', 'No'])}</select></label>
+      <label class="f">Estado del inmueble<select name="estado_conservacion"><option value="">Cualquier estado de conservación</option>${opts(['A estrenar', 'Buen estado', 'Reformado', 'A reformar'])}</select></label>
+    </div>
+    <div class="sec">Ubicación</div>
+    <div class="form" style="grid-template-columns:1fr 1fr">
+      ${dChk('Primera línea de playa', 'playa_1')}${dChk('Segunda línea de playa', 'playa_2')}
+      <label class="f">Vistas<select name="vistas" data-lista="vistas" data-vacio="Seleccione vistas"></select></label>
+    </div>
+    <div class="sec">Otras características</div>
+    <div class="form" style="grid-template-columns:1fr 1fr;gap:10px 16px">${OTRAS_CARAC.map(([l, k]) => dChk(l, k)).join('')}</div>`;
 
 async function vDemanda(id, clienteIni, solicitudIni, tabIni) {
   const nuevo = !id;
@@ -1351,7 +1391,7 @@ async function vDemanda(id, clienteIni, solicitudIni, tabIni) {
     <div class="card card-b" id="cli-box"></div>
   </div>
   <div class="card" style="margin-top:16px">
-    <div class="tabs" id="dtabs" style="margin-top:0"><button data-t="datos" class="on">Qué busca</button>${nuevo ? '' : `<button data-t="coin">${ico('build')} Inmuebles que encajan <span class="n">${coin.length}</span></button><button data-t="comentarios">${ico('chat')} Comentarios <span class="n" id="n-com">${ncom}</span></button>`}</div>
+    <div class="tabs" id="dtabs" style="margin-top:0"><button data-t="datos" class="on">Qué busca</button><button data-t="dist">${ico('dash')} Distribución</button>${nuevo ? '' : `<button data-t="coin">${ico('build')} Inmuebles que encajan <span class="n">${coin.length}</span></button><button data-t="comentarios">${ico('chat')} Comentarios <span class="n" id="n-com">${ncom}</span></button>`}</div>
     <div class="card-b tabpanel" id="dp-datos"><div class="form">
       <div class="f" style="justify-content:flex-end"><label class="chk"><input type="checkbox" name="activa"> Activa</label></div>
       <label class="f">Estado<select name="estado">${opts(EST_DEM)}</select></label>
@@ -1380,6 +1420,7 @@ async function vDemanda(id, clienteIni, solicitudIni, tabIni) {
     </div>
     <div class="sec">Notas</div>
     <label class="f"><textarea name="notas" rows="3"></textarea></label></div>
+    <div class="card-b tabpanel" id="dp-dist" hidden>${panelDistribucion()}</div>
     ${nuevo ? '' : `<div class="card-b tabpanel" id="dp-coin" hidden>
       <p class="muted" style="margin-top:0">Inmuebles disponibles que encajan con la operación, el tipo, la localización y el precio (entre el 70 % y el 130 % del orientativo, o los importes manuales). Marca los que quieras enviar.</p>
       <div id="coin-list"></div><div class="inline" style="margin-top:10px"><button class="btn" id="copiar">Copiar selección</button></div></div>
@@ -1391,11 +1432,13 @@ async function vDemanda(id, clienteIni, solicitudIni, tabIni) {
   { const l = await cargarLista('fases'), v = d.fase || ''; $('#fase-sel').innerHTML = opts(v && !l.includes(v) ? [...l, v] : l, v); }
   d.notificar_a = d.notificar_a || 'Email del demandante';
   d.tipo_cruce = d.tipo_cruce || 'precio';
-  for (const sel of $$('select[data-lista]', form)) {
+  const dist = $('#dp-dist');
+  for (const sel of [...$$('select[data-lista]', form), ...$$('select[data-lista]', dist)]) {
     const l = await cargarLista(sel.dataset.lista), v = d[sel.name] || '';
     sel.innerHTML = `<option value="">${esc(sel.dataset.vacio)}</option>` + opts(v && !l.includes(v) ? [...l, v] : l);
   }
-  rellenar(form, d);
+  rellenar(form, d); rellenar(dist, d);
+  dist.addEventListener('input', () => marcar()); dist.addEventListener('change', () => marcar());
   // Tipo de cruce (botones) e importes manuales
   const pintarCruce = () => {
     const v = form.querySelector('[name=tipo_cruce]').value;
@@ -1475,7 +1518,7 @@ async function vDemanda(id, clienteIni, solicitudIni, tabIni) {
   }
 
   async function guardar() {
-    const f = recoger(form);
+    const f = {...recoger(form), ...recoger(dist)};
     try {
       if (!clienteId) {
         const nc = {}; $$('[data-nc]').forEach(i => nc[i.dataset.nc] = i.value.trim());
@@ -1499,18 +1542,15 @@ async function vDemanda(id, clienteIni, solicitudIni, tabIni) {
   $('#save').onclick = guardar; $('#save2').onclick = guardar;
 
   let tabActual = 'datos';
-  if (!nuevo) {
-    const abrir = t => {
-      tabActual = t;
-      $$('#dtabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-      $('#dp-datos').hidden = t !== 'datos';
-      $('#dp-coin').hidden = t !== 'coin';
-      $('#dp-comentarios').hidden = t !== 'comentarios';
-      if (t === 'comentarios') bloqueComentarios($('#dp-comentarios'), 'demanda', id, n => $('#n-com').textContent = n);
-    };
-    $$('#dtabs button').forEach(b => b.onclick = () => abrir(b.dataset.t));
-    abrir(tabIni || 'datos');
-  }
+  const abrir = t => {
+    if (!$('#dp-' + t)) t = 'datos';
+    tabActual = t;
+    $$('#dtabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+    $$('[id^=dp-]').forEach(p => p.hidden = p.id !== 'dp-' + t);
+    if (t === 'comentarios') bloqueComentarios($('#dp-comentarios'), 'demanda', id, n => $('#n-com').textContent = n);
+  };
+  $$('#dtabs button').forEach(b => b.onclick = () => abrir(b.dataset.t));
+  abrir(tabIni || 'datos');
 }
 
 /* ======================================================================
