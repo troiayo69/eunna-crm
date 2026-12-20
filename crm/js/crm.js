@@ -20,7 +20,7 @@ const CERTS = ['', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'En trámite', 'Exento'];
 const EST_DEM = ['En proceso', 'Visitando', 'Negociando', 'Cerrada', 'Descartada'];
 const CAMPOS_WEB = ['ref', 'titulo', 'tipo', 'estado', 'en_venta', 'en_alquiler', 'en_traspaso', 'precio_venta', 'precio_alquiler', 'precio_traspaso', 'portada', 'destacado', 'exclusiva', 'etiqueta', 'etiqueta_color', 'provincia', 'poblacion', 'zona', 'planta', 'm2_construidos', 'm2_utiles', 'habitaciones', 'banos', 'anio', 'ascensor', 'garaje', 'terraza', 'piscina', 'aire', 'trastero', 'balcon', 'cert_energetica', 'descripcion'];
 const CLAVES_WEB = ['empresa', 'telefono', 'email', 'direccion', 'cp_ciudad', 'equipo', 'equipo_centrado', 'servicios', 'hero_imagen', 'hero_titulo', 'hero_subtitulo', 'banner_venta', 'banner_nosotros', 'banner_servicios', 'banner_contacto'];
-const NOMBRES = {'troiayo@gmail.com': 'César'}; // nombre que aparece en los comentarios; si falta, se usa el correo
+const NOMBRES = {'troiayo@gmail.com': 'César', 'carlosaraujo@e-unna.com': 'Carlos'}; // nombre que aparece en los comentarios; si falta, se usa el correo
 
 /* ---------- iconos ---------- */
 const ICONS = {
@@ -174,9 +174,16 @@ async function borrarComentarios(entidad, id) {
   const lista = await leer('comentarios', where('entidad', '==', entidad), where('entidad_id', '==', Number(id)));
   await Promise.all(lista.map(c => deleteDoc(docRef('comentarios', c.id))));
 }
+// Quién creó y quién modificó por última vez una ficha (se muestra junto al título).
+const auditoria = o => {
+  const cre = o.creado_por || o.agente_alta, t = [];
+  if (cre || o.alta) t.push(`Creado${cre ? ' por <b>' + esc(cre) + '</b>' : ''}${o.alta ? ' el ' + fechaTxt(o.alta, false) : ''}`);
+  if (o.modificado) t.push(`Modificado${o.modificado_por ? ' por <b>' + esc(o.modificado_por) + '</b>' : ''} el ${fechaTxt(o.modificado)}`);
+  return t.length ? `<span class="muted" style="font-size:12px">${t.join(' · ')}</span>` : '';
+};
 async function nuevoCliente(datos) {
   const id = await nextId('clientes');
-  const c = {id, alta: ahora(), modificado: ahora(), calificacion: 1, agente_alta: agente(), ...datos};
+  const c = {id, alta: ahora(), modificado: ahora(), calificacion: 1, agente_alta: agente(), creado_por: agente(), modificado_por: agente(), ...datos};
   await setDoc(docRef('clientes', id), c);
   return c;
 }
@@ -626,7 +633,7 @@ async function vInmueble(id, tabIni) {
   const titulo = `${i.tipo || 'Inmueble'} en ${i.poblacion || ''}${i.alias || i.titulo ? ', ' + (i.alias || i.titulo) : ''}`;
   const foto = fotoPrincipal(i);
   app.innerHTML = `
-  <div class="pagehead"><a class="btn" href="#/inmuebles">${ico('back')} Volver</a><h1>${ico('build')} ${nuevo ? 'Nuevo inmueble' : esc(titulo)}</h1><span class="sp"></span>
+  <div class="pagehead"><a class="btn" href="#/inmuebles">${ico('back')} Volver</a><h1>${ico('build')} ${nuevo ? 'Nuevo inmueble' : esc(titulo)}</h1>${nuevo ? '' : auditoria(i)}<span class="sp"></span>
     ${nuevo ? '' : `${i.publicar_web ? `<a class="btn" target="_blank" href="../inmueble.html?ref=${esc(i.ref)}">${ico('eye')} Ver en la web</a>` : ''}
     <button class="btn danger" id="del">${ico('trash')} Eliminar</button>`}
     <button class="btn pri" id="save">${ico('save')} Guardar</button></div>
@@ -789,10 +796,10 @@ async function vInmueble(id, tabIni) {
     d.ref = String(d.ref).trim();
     d.propietario_id = propId;
     d.etiqueta_color = d.etiqueta ? colorOk((etiquetas.find(e => e.texto === d.etiqueta) || {}).color || i.etiqueta_color) : null;
-    d.modificado = ahora();
+    d.modificado = ahora(); d.modificado_por = agente();
     try {
       let id_ = id;
-      if (nuevo) { id_ = await nextId('inmuebles'); d.id = id_; d.alta = ahora(); d.fotos = []; }
+      if (nuevo) { id_ = await nextId('inmuebles'); d.id = id_; d.alta = ahora(); d.fotos = []; d.creado_por = agente(); }
       const datos = {...d, id: id_, fotos: nuevo ? [] : i.fotos};
       await setDoc(docRef('inmuebles', id_), datos, {merge: true});
       const em = $('#prop-email')?.value.trim();
@@ -839,7 +846,7 @@ const errorStorage = e => ({
 function fotosUI(i) {
   const grid = $('#photos'), drop = $('#drop'), file = $('#file'), prog = $('#prog');
   const persistir = async () => {
-    await setDoc(docRef('inmuebles', i.id), {fotos: i.fotos, modificado: ahora()}, {merge: true});
+    await setDoc(docRef('inmuebles', i.id), {fotos: i.fotos, modificado: ahora(), modificado_por: agente()}, {merge: true});
     await sincronizarWeb({...i, modificado: ahora()});
     $('#n-fotos').textContent = i.fotos.length; pintar();
     const heroImg = $('.hero-img img'), fp = fotoPrincipal(i);
@@ -1126,7 +1133,7 @@ async function vCliente(id, tabIni) {
   const inmuebles = nuevo ? [] : await leer('inmuebles', where('propietario_id', '==', id));
   const dd = diasDesde(c.ultimo_contacto);
   app.innerHTML = `
-  <div class="pagehead"><a class="btn" href="#/clientes">${ico('back')} Volver</a><h1>${ico('users')} ${nuevo ? 'Nuevo cliente' : esc(c.nombre)}</h1><span class="sp"></span>
+  <div class="pagehead"><a class="btn" href="#/clientes">${ico('back')} Volver</a><h1>${ico('users')} ${nuevo ? 'Nuevo cliente' : esc(c.nombre)}</h1>${nuevo ? '' : auditoria(c)}<span class="sp"></span>
     ${nuevo ? '' : `<a class="btn" href="#/inmueble/nuevo">${ico('build')} Captar inmueble</a><button class="btn danger" id="del">${ico('trash')} Eliminar</button>`}
     <button class="btn pri" id="save">${ico('save')} Guardar</button></div>
   ${nuevo ? '' : `<div class="card hero" style="align-items:center">
@@ -1209,7 +1216,7 @@ async function vCliente(id, tabIni) {
         const r = await nuevoCliente({...d, alta: ahora(), modificado: ahora()});
         dirty = false; saliendo = null; toast('Cliente creado'); location.hash = '#/cliente/' + r.id;
       } else {
-        await setDoc(docRef('clientes', id), {...d, modificado: ahora()}, {merge: true});
+        await setDoc(docRef('clientes', id), {...d, modificado: ahora(), modificado_por: agente()}, {merge: true});
         dirty = false; toast('Guardado ✓'); await vCliente(id, tabActual); pintarIconos(app);
       }
     } catch (e) { toast(e.message, 1); }
@@ -1227,7 +1234,7 @@ async function vCliente(id, tabIni) {
         cv.width = cv.height = T;
         cv.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, T, T);
         const foto = cv.toDataURL('image/jpeg', 0.85);
-        await setDoc(docRef('clientes', id), {foto, modificado: ahora()}, {merge: true});
+        await setDoc(docRef('clientes', id), {foto, modificado: ahora(), modificado_por: agente()}, {merge: true});
         $('#cli-foto').innerHTML = `<img src="${foto}" alt="" style="width:100%;height:100%;object-fit:cover">`;
         toast('Foto guardada ✓');
       } catch (e) { toast('No se pudo guardar la foto: ' + e.message, 1); }
@@ -1398,7 +1405,7 @@ async function vDemanda(id, clienteIni, solicitudIni, tabIni) {
   app.innerHTML = `
   <div class="pagehead"><a class="btn" href="#/demandas">${ico('back')} Volver</a>
     <h1>${ico('target')} ${nuevo ? 'Nueva demanda' : `Demanda ${d.id} · ${esc(d.operacion || '')}`}</h1>
-    ${nuevo ? '' : estDemBadge(d.estado)}<span class="sp"></span>
+    ${nuevo ? '' : estDemBadge(d.estado) + auditoria(d)}<span class="sp"></span>
     ${nuevo ? '' : `<button class="btn" id="wa">${ico('wa')} Enviar por WhatsApp</button><button class="btn danger" id="del">${ico('trash')} Eliminar</button>`}
     <button class="btn pri" id="save">${ico('save')} Guardar</button></div>
   <div class="grid2" style="align-items:start">
@@ -1411,6 +1418,7 @@ async function vDemanda(id, clienteIni, solicitudIni, tabIni) {
       <div class="f" style="justify-content:flex-end"><label class="chk"><input type="checkbox" name="activa"> Activa</label></div>
       <label class="f">Estado<select name="estado">${opts(EST_DEM)}</select></label>
       <label class="f">Fase<select name="fase" id="fase-sel"></select></label>
+      <label class="f">Agente<select name="agente" id="dem-agente"></select></label>
       <div class="f">Calificación<div data-stars-field="calificacion" data-value="${d.calificacion || 0}" style="padding-top:5px"></div></div>
       <label class="f">Notificar por email a<select name="notificar_a">${opts(['Email del demandante', 'Email del agente', 'No notificar'], d.notificar_a)}</select></label>
       <label class="f">Origen<select name="origen">${opts(ORIGENES)}</select></label>
@@ -1447,6 +1455,8 @@ async function vDemanda(id, clienteIni, solicitudIni, tabIni) {
   const form = $('#dp-datos');
   { const l = await cargarLista('fases'), v = d.fase || ''; $('#fase-sel').innerHTML = opts(v && !l.includes(v) ? [...l, v] : l, v); }
   d.notificar_a = d.notificar_a || 'Email del demandante';
+  { const ags = await cargarAgentes(); if (nuevo && !d.agente) d.agente = agente(); if (d.agente && !ags.includes(d.agente)) ags.push(d.agente);
+    $('#dem-agente').innerHTML = '<option value="">Sin asignar</option>' + ags.map(a => `<option>${esc(a)}</option>`).join(''); }
   d.tipo_cruce = d.tipo_cruce || 'precio';
   const dist = $('#dp-dist');
   for (const sel of [...$$('select[data-lista]', form), ...$$('select[data-lista]', dist)]) {
@@ -1544,7 +1554,8 @@ async function vDemanda(id, clienteIni, solicitudIni, tabIni) {
         clienteId = c.id; cli = c;
       }
       f.cliente_id = clienteId;
-      f.modificado = ahora();
+      f.modificado = ahora(); f.modificado_por = agente();
+      if (nuevo) f.creado_por = agente();
       if (nuevo) {
         const did = await nextId('demandas');
         await setDoc(docRef('demandas', did), {...f, id: did, alta: ahora(), solicitud_id: solicitudIni ? Number(solicitudIni) : (f.solicitud_id ? Number(f.solicitud_id) : null)});
