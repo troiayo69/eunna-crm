@@ -1134,7 +1134,7 @@ async function vCliente(id, tabIni) {
   <div class="tabpanel" id="tp-general">
     <div class="sec">Datos del cliente</div>
     <div class="form">
-      <label class="f c2">Nombre y apellidos<input name="nombre" required></label>
+      <div class="f c2 fgroup"><span>Nombre y apellidos</span><div class="joined"><select name="tratamiento" style="flex:0 0 90px;border-radius:6px 0 0 6px;font-weight:400">${opts(['', 'Don', 'Doña', 'Sr.', 'Sra.', 'Srta.'], c.tratamiento)}</select><input name="nombre" required></div></div>
       <label class="f">DNI / NIE<input name="dni"></label>
       <div class="f">Calificación<div data-stars-field="calificacion" data-value="${c.calificacion || 0}" style="padding-top:5px"></div></div>
       <label class="f">Teléfono móvil<input name="telefono"></label>
