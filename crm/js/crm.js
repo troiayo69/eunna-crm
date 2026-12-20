@@ -376,6 +376,7 @@ function gestionarEtiquetas(onCambio) {
 const LISTAS = {
   grupos: {titulo: 'Grupos de clientes', def: GRUPOS, campo: 'grupo'},
   campanas: {titulo: 'Campañas de captación', def: ['Ninguna', 'FACEBOOK', 'Fotocasa', 'Idealista', 'MilAnuncios', 'Web'], campo: 'origen'},
+  fases: {titulo: 'Fases de demanda', def: ['Sin fase definida', 'EN ESPERA', 'PRIMER CONTACTO', 'VISITANDO', 'NEGOCIANDO', 'FIRMA CONTRATO', 'NOTARIO'], campo: 'fase', col: 'demandas'},
 };
 const listas = {};
 async function cargarLista(k) {
@@ -386,7 +387,7 @@ async function cargarLista(k) {
 }
 // Ventana para añadir, renombrar y quitar opciones. Al renombrar, se cambia también en los clientes que la tienen.
 function gestionarLista(k, onCambio) {
-  const {titulo, campo} = LISTAS[k];
+  const {titulo, campo, col = 'clientes'} = LISTAS[k];
   const filas = listas[k].map(g => ({nombre: g, antes: g}));
   const pintar = b => {
     b.innerHTML = `<h3>${esc(titulo)}</h3>
@@ -394,7 +395,7 @@ function gestionarLista(k, onCambio) {
       ${filas.map((g, i) => `<tr data-k="${i}"><td><input data-f="nombre" value="${esc(g.nombre)}" maxlength="40" style="width:100%"></td>
         <td style="text-align:right"><button class="btn sm danger" data-del="${i}" title="Quitar">${ico('trash')}</button></td></tr>`).join('') || '<tr><td colspan="2" class="muted">Lista vacía</td></tr>'}
       </tbody></table>
-      <p class="muted" style="font-size:12px">Si cambias un nombre, se cambia también en los clientes que lo tienen. Quitar uno no lo borra de los clientes que ya lo tienen.</p>
+      <p class="muted" style="font-size:12px">Si cambias un nombre, se cambia también en las fichas que lo tienen. Quitar uno no lo borra de los clientes que ya lo tienen.</p>
       <div class="acts"><button class="btn" data-cerrar>Cerrar</button><button class="btn pri" data-ok>${ico('save')} Guardar</button></div>`;
     pintarIconos(b);
     const leerFilas = () => $$('tr[data-k]', b).forEach(tr => { filas[tr.dataset.k].nombre = $('[data-f=nombre]', tr).value.trim(); });
@@ -408,8 +409,8 @@ function gestionarLista(k, onCambio) {
         await setDoc(docRef('config', k), {lista, modificado: ahora()});
         let n = 0;
         for (const g of filas.filter(g => g.antes && g.nombre && g.antes !== g.nombre)) {
-          for (const c of await leer('clientes', where(campo, '==', g.antes))) {
-            await setDoc(docRef('clientes', c.id), {[campo]: g.nombre, modificado: ahora()}, {merge: true}); n++;
+          for (const c of await leer(col, where(campo, '==', g.antes))) {
+            await setDoc(docRef(col, c.id), {[campo]: g.nombre, modificado: ahora()}, {merge: true}); n++;
           }
         }
         listas[k] = lista; toast('Guardado' + (n ? ` (${n} cliente${n > 1 ? 's' : ''} actualizado${n > 1 ? 's' : ''})` : '')); cerrarModal(); onCambio && onCambio();
@@ -1343,7 +1344,9 @@ async function vDemanda(id, clienteIni, solicitudIni, tabIni) {
     <div class="card-b tabpanel" id="dp-datos"><div class="form">
       <div class="f" style="justify-content:flex-end"><label class="chk"><input type="checkbox" name="activa"> Activa</label></div>
       <label class="f">Estado<select name="estado">${opts(EST_DEM)}</select></label>
+      <label class="f">Fase<select name="fase" id="fase-sel"></select></label>
       <div class="f">Calificación<div data-stars-field="calificacion" data-value="${d.calificacion || 0}" style="padding-top:5px"></div></div>
+      <label class="f">Notificar por email a<select name="notificar_a">${opts(['Email del demandante', 'Email del agente', 'No notificar'], d.notificar_a)}</select></label>
       <label class="f">Origen<select name="origen">${opts(ORIGENES)}</select></label>
       <div class="f">Operación<select name="operacion"><option>Venta</option><option>Alquiler</option></select></div>
       <label class="f">Tipo de inmueble<select name="tipo"><option value="">Cualquiera</option>${opts(TIPOS)}</select></label>
@@ -1361,6 +1364,8 @@ async function vDemanda(id, clienteIni, solicitudIni, tabIni) {
   <div class="savebar" id="savebar"><span class="dirty-dot"></span><span class="muted" id="savemsg">Sin cambios</span><span class="sp"></span><button class="btn pri" id="save2">${ico('save')} Guardar</button></div>`;
 
   const form = $('#dp-datos');
+  { const l = await cargarLista('fases'), v = d.fase || ''; $('#fase-sel').innerHTML = opts(v && !l.includes(v) ? [...l, v] : l, v); }
+  d.notificar_a = d.notificar_a || 'Email del demandante';
   rellenar(form, d);
   activarEstrellas(form, () => marcar());
   if (!d.operacion) form.querySelector('[name=operacion]').value = 'Venta';
