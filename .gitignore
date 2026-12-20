@@ -5,3 +5,6 @@ datos/
 serviceAccount*.json
 __pycache__/
 *.pyc
+node_modules/
+functions/node_modules/
+.env*

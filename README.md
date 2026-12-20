@@ -44,3 +44,19 @@ Para verla en local, sirve la carpeta con un servidor estático, por ejemplo `py
 - Reescribir el CRM (`crm.js`) con inicio de sesión y Firestore.
 - Mantener `web_inmuebles` al día desde el CRM al guardar un inmueble.
 - Subir las fotos nuevas desde el CRM a Storage, sin redimensionar.
+
+## Felicitación de cumpleaños (Clientes > Campaña)
+
+- La fecha de nacimiento va en la ficha del cliente (`fecha_nacimiento`). La casilla "No enviarle felicitación" (`sin_felicitacion`) lo excluye.
+- Textos, imagen y servidor de correo se editan en el CRM, en Clientes > Campaña (`config/campana_cumple`). La imagen se sube a Storage (`fotos/campana_...`); la de por defecto está en `img/campana/` y en `functions/`.
+- El envío lo hacen las funciones de `functions/` (plan Blaze): `cumpleanos` cada día a las 8:00 hora de España y `pruebaCumple` para el botón Prueba. Las imágenes van incrustadas en el correo (no se cargan de ninguna web). Cada envío queda en `campana_envios` y el cliente se marca con `cumple_enviado` (año) para no repetir.
+- La plantilla del correo es `functions/plantilla.js` (la usa también la vista previa del CRM).
+
+Para activarlo (una vez, desde la carpeta del proyecto en el PC, con Node 22 instalado):
+```
+npm install -g firebase-tools
+firebase login
+cd functions && npm install && cd ..
+firebase functions:secrets:set SMTP_PASS      (pide la contraseña de la cuenta de correo)
+firebase deploy --only functions
+```
