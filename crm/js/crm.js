@@ -983,8 +983,9 @@ async function vCampana() {
         </div>
         <div class="sec">Prueba</div>
         <div class="inline" style="gap:8px;flex-wrap:wrap"><input id="c-para" type="email" placeholder="Correo para la prueba" value="${esc(cfg.prueba_email || auth.currentUser?.email || '')}" style="flex:1;min-width:200px">
+          <input id="c-nom" placeholder="Nombre" value="${esc(cfg.prueba_nombre || NOMBRES[auth.currentUser?.email] || '')}" style="flex:1;min-width:160px">
           <button class="btn pri" id="c-prueba">${ico('mail')} Prueba</button></div>
-        <p class="muted" style="font-size:12px">Guarda los cambios y envía ahora el correo a esa dirección, con el nombre de ejemplo.</p>
+        <p class="muted" style="font-size:12px">Guarda los cambios y envía ahora el correo a esa dirección. Si el correo es de un cliente, se pone su nombre; si no, el que escribas.</p>
         <div class="sec">Envío (servidor de correo)</div>
         <div class="form" style="grid-template-columns:1fr 110px">
           <label class="f">Servidor SMTP<input name="smtp_host" placeholder="p. ej. smtp.gmail.com"></label>
@@ -1012,17 +1013,28 @@ async function vCampana() {
   enlazarFilas(box);
   let dirty = false;
   const prev = () => {
-    const d = recoger(box), nombre = 'ENCARNACION TORRES MARTÍ';
+    const d = recoger(box), nombre = $('#c-nom').value.trim() || 'ENCARNACION TORRES MARTÍ';
     $('#c-asunto').textContent = 'Asunto: ' + asuntoCumple(d.asunto, nombre);
     $('#c-prev').srcdoc = htmlCumple({nombre, texto: d.texto, logoSrc: LOGO_CORREO, imagenSrc: cfg.imagen ? fotoUrl(cfg.imagen) : IMG_CUMPLE_DEF, telefono: pie.telefono, email: pie.email});
   };
   prev();
   box.addEventListener('input', e => { if (e.target.name) { dirty = true; prev(); } });
+  $('#c-nom').addEventListener('input', prev);
+  // Si el correo de la prueba es de un cliente, se usa su nombre.
+  $('#c-para').addEventListener('change', async () => {
+    const para = $('#c-para').value.trim();
+    if (!para) return;
+    try {
+      const [cli] = await leer('clientes', where('email', '==', para), limit(1));
+      if (cli && cli.nombre) { $('#c-nom').value = cli.nombre; prev(); }
+    } catch (e) {}
+  });
+  if (!cfg.prueba_nombre) $('#c-para').dispatchEvent(new Event('change'));
   box.addEventListener('change', e => { if (e.target.name) dirty = true; });
   saliendo = () => dirty;
   const guardar = async () => {
     const d = recoger(box);
-    await setDoc(docRef('config', 'campana_cumple'), {...d, imagen: cfg.imagen || '', prueba_email: $('#c-para').value.trim(), modificado: ahora()}, {merge: true});
+    await setDoc(docRef('config', 'campana_cumple'), {...d, imagen: cfg.imagen || '', prueba_email: $('#c-para').value.trim(), prueba_nombre: $('#c-nom').value.trim(), modificado: ahora()}, {merge: true});
     dirty = false;
   };
   $('#save').onclick = async () => { try { await guardar(); toast('Campaña guardada ✓'); } catch (e) { toast(e.message, 1); } };
@@ -1043,7 +1055,8 @@ async function vCampana() {
     const b = e.currentTarget; b.disabled = true; b.lastChild.textContent = ' Enviando…';
     try {
       await guardar();
-      await httpsCallable(getFunctions(undefined, 'us-central1'), 'pruebaCumple')({para});
+      const nombre = $('#c-nom').value.trim();
+      await httpsCallable(getFunctions(undefined, 'us-central1'), 'pruebaCumple')(nombre ? {para, nombre} : {para});
       toast('Prueba enviada a ' + para + ' ✓');
     } catch (err) {
       const m = err.code === 'functions/not-found' || err.message === 'internal' ? 'el envío aún no está activado en Firebase' : err.message;
@@ -1069,7 +1082,7 @@ async function vCliente(id, tabIni) {
     <div style="flex:1"><div class="facts" style="margin:6px 0 10px">${c.ultimo_contacto ? `<span>Último contacto <b>${fechaTxt(c.ultimo_contacto)}</b></span>` : ''}
       ${dd !== null && dd > 7 ? `<span class="warn-txt">⚠ ${dd} días sin contacto</span>` : ''}</div>
       <span class="${grupoCls(c.grupo)}">${esc((c.grupo || '').toUpperCase())}</span></div>
-    <div class="quick">${c.telefono ? `<a class="btn" href="${waLink(c.telefono)}" target="_blank">${ico('wa')} WhatsApp</a><a class="btn" href="tel:${telLimpio(c.telefono)}">${ico('phone')} Llamar</a>` : ''}${c.email ? `<a class="btn" href="mailto:${esc(c.email)}">${ico('mail')} Email</a>` : ''}</div>
+    <div class="quick">${c.telefono ? `<a class="btn" href="${waLink(c.telefono)}" target="_blank">${ico('wa')} WhatsApp</a><a class="btn" href="tel:${telLimpio(c.telefono)}">${ico('phone')} Llamar</a>` : ''}${c.email ? `<a class="btn" href="mailto:${esc(c.email)}">${ico('mail')} Email</a><button class="btn" id="cumple-prueba" title="Envía ahora a este cliente el correo de cumpleaños">🎂 Prueba felicitación</button>` : ''}</div>
   </div>`}
   <div class="tabs" id="tabs">
     <button data-t="general">${ico('info')} Datos</button>
@@ -1139,6 +1152,17 @@ async function vCliente(id, tabIni) {
     } catch (e) { toast(e.message, 1); }
   }
   $('#save').onclick = guardar; $('#save2').onclick = guardar;
+  if ($('#cumple-prueba')) $('#cumple-prueba').onclick = async e => {
+    const b = e.currentTarget;
+    if (!(await confirmar(`Enviar ahora la felicitación de cumpleaños a ${c.nombre} (${c.email})`, 'Enviar'))) return;
+    b.disabled = true;
+    try {
+      await httpsCallable(getFunctions(undefined, 'us-central1'), 'pruebaCumple')({para: c.email.trim(), nombre: (c.nombre || '').trim()});
+      toast('Felicitación enviada a ' + c.email + ' ✓');
+    } catch (err) {
+      toast('No se pudo enviar: ' + (err.code === 'functions/not-found' || err.message === 'internal' ? 'el envío no está activado en Firebase' : err.message), 1);
+    } finally { b.disabled = false; }
+  };
   if (!nuevo) $('#del').onclick = async () => {
     if (!(await confirmar(`Eliminar a ${c.nombre} y sus comentarios`))) return;
     await deleteDoc(docRef('clientes', id)); await borrarComentarios('cliente', id);
