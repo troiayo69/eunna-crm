@@ -950,6 +950,8 @@ function diasHastaCumple(fechaNac, hoy) {
 async function vCampana() {
   const cfg = (await getDoc(docRef('config', 'campana_cumple'))).data() || {};
   if (cfg.activa === undefined) cfg.activa = 1;
+  // Correo de e-unna.com en Google Workspace; de momento se envía desde la cuenta de César.
+  cfg.smtp_host ||= 'smtp.gmail.com'; cfg.smtp_puerto ||= '465'; cfg.smtp_usuario ||= 'cesarsanchez@e-unna.com';
   const pie = (await getDoc(docRef('config', 'general'))).data() || {};
   const hoy = hoyEspana(), anio = hoy.slice(0, 4);
   let clientes = [];

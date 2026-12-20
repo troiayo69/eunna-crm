@@ -24,7 +24,7 @@ const leerConfig = async () => (await db.doc('config/campana_cumple').get()).dat
 const datosPie = async () => (await db.doc('config/general').get()).data() || {};
 
 function transporte(cfg) {
-  if (!cfg.smtp_host || !cfg.smtp_usuario) throw new Error('Falta el servidor de correo (Clientes > Campaña > Envío)');
+  cfg = {smtp_host: 'smtp.gmail.com', smtp_usuario: 'cesarsanchez@e-unna.com', ...Object.fromEntries(Object.entries(cfg).filter(([, v]) => v))};
   const puerto = Number(cfg.smtp_puerto) || 465;
   return nodemailer.createTransport({
     host: cfg.smtp_host, port: puerto, secure: puerto === 465,
@@ -53,7 +53,7 @@ async function adjuntos(cfg) {
 async function enviar(cfg, pie, att, para, nombre) {
   const html = htmlCumple({nombre, texto: cfg.texto, logoSrc: 'cid:logo@eunna', imagenSrc: 'cid:felicidades@eunna',
     telefono: pie.telefono, email: pie.email});
-  const remitente = cfg.remitente_email || cfg.smtp_usuario;
+  const remitente = cfg.remitente_email || cfg.smtp_usuario || 'cesarsanchez@e-unna.com';
   await transporte(cfg).sendMail({
     from: {name: cfg.remitente_nombre || 'E-UNNA', address: remitente},
     to: para, subject: asuntoCumple(cfg.asunto, nombre), html,
