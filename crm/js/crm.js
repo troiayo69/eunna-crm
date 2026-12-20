@@ -12,6 +12,7 @@ import { ref as sref, uploadBytes, deleteObject } from 'https://www.gstatic.com/
 const TIPOS = ['Piso', 'Ático', 'Bajo', 'Dúplex', 'Estudio', 'Casa / Chalet', 'Adosado', 'Local comercial', 'Oficina', 'Nave', 'Plaza de garaje', 'Trastero', 'Terreno', 'Edificio'];
 const ESTADOS = ['Disponible', 'Captación', 'Reservado', 'Suspendido', 'Vendido', 'Alquilado', 'Vendido (otros)', 'Alquilado (otros)', 'Fin contrato', 'Retirado'];
 const GRUPOS = ['Comprador', 'Inquilino', 'Inversor', 'Vendedor', 'Arrendador', 'Propietario', 'Noticia', 'Colaborador', 'Profesional', 'Promotor', 'Prescriptor', 'Informante', 'Prospecto', 'Avalista', 'Otro'];
+const IDIOMAS = ['', 'Español', 'Inglés', 'Francés', 'Alemán', 'Italiano', 'Portugués', 'Neerlandés', 'Ruso', 'Árabe', 'Chino', 'Otro'];
 const ORIGENES = ['', 'Web', 'Idealista', 'Fotocasa', 'Teléfono', 'Oficina', 'Cartel', 'Referido', 'Otro'];
 const CERTS = ['', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'En trámite', 'Exento'];
 const EST_DEM = ['En proceso', 'Visitando', 'Negociando', 'Cerrada', 'Descartada'];
@@ -173,7 +174,7 @@ async function borrarComentarios(entidad, id) {
 }
 async function nuevoCliente(datos) {
   const id = await nextId('clientes');
-  const c = {id, alta: ahora(), modificado: ahora(), calificacion: 1, ...datos};
+  const c = {id, alta: ahora(), modificado: ahora(), calificacion: 1, agente_alta: agente(), ...datos};
   await setDoc(docRef('clientes', id), c);
   return c;
 }
@@ -380,9 +381,9 @@ const etiqBadge = (t, c) => t ? `<span class="etiq-badge" style="background:${co
 const si = v => v ? '<span class="badge ok">Sí</span>' : '';
 const m2 = v => v ? num(v) + ' m²' : '';
 const COLS_INM = [
-  {k: 'foto', l: 'Foto', def: 1, td: i => fotoPrincipal(i) ? `<img class="thumb" loading="lazy" src="${fotoUrl(fotoPrincipal(i))}">` : '<div class="nophoto">Sin foto</div>'},
-  {k: 'modif', l: 'Modif.', def: 1, td: i => hace(i.modificado)},
-  {k: 'alta', l: 'Alta', td: i => fechaTxt(i.alta, false)},
+  {k: 'foto', l: 'Foto', def: 1, s: i => fotoPrincipal(i) ? 1 : 0, td: i => fotoPrincipal(i) ? `<img class="thumb" loading="lazy" src="${fotoUrl(fotoPrincipal(i))}">` : '<div class="nophoto">Sin foto</div>'},
+  {k: 'modif', l: 'Modif.', def: 1, s: i => parseFecha(i.modificado)?.getTime(), td: i => hace(i.modificado)},
+  {k: 'alta', l: 'Alta', s: i => parseFecha(i.alta)?.getTime(), td: i => fechaTxt(i.alta, false)},
   {k: 'ref', l: 'Ref.', def: 1, td: i => esc(i.ref)},
   {k: 'tipo', l: 'Tipo', def: 1, td: i => esc(i.tipo || '')},
   {k: 'provincia', l: 'Provincia', td: i => esc(i.provincia || '')},
@@ -392,15 +393,15 @@ const COLS_INM = [
   {k: 'alias', l: 'Alias', def: 1, td: i => esc(i.alias || '')},
   {k: 'agente', l: 'Agente', td: i => esc(i.agente || '')},
   {k: 'propietario', l: 'Propietario', def: 1, td: i => { const c = cacheCli.get(i.propietario_id); return c ? `<a href="#/cliente/${c.id}">${esc(c.nombre)}</a>` : ''; }},
-  {k: 'calificacion', l: 'Calificación', def: 1, td: i => estrellas(i.calificacion || 5)},
+  {k: 'calificacion', l: 'Calificación', def: 1, s: i => i.calificacion || 5, td: i => estrellas(i.calificacion || 5)},
   {k: 'ref_catastral', l: 'Ref. catastral', td: i => esc(i.ref_catastral || '')},
   {k: 'planta', l: 'Planta', td: i => esc(i.planta ?? '')},
   {k: 'orientacion', l: 'Orientación', td: i => esc(i.orientacion || '')},
   {k: 'hab', l: 'Hab.', def: 1, td: i => i.habitaciones ?? ''},
   {k: 'wc', l: 'WC', def: 1, td: i => i.banos ?? ''},
   {k: 'asc', l: 'Asc.', td: i => si(i.ascensor)},
-  {k: 'm2c', l: 'M. Cons', def: 1, num: 1, td: i => m2(i.m2_construidos)},
-  {k: 'venta', l: 'Venta', def: 1, num: 1, td: i => i.en_venta ? eur(i.precio_venta) : ''},
+  {k: 'm2c', l: 'M. Cons', def: 1, num: 1, s: i => Number(i.m2_construidos) || null, td: i => m2(i.m2_construidos)},
+  {k: 'venta', l: 'Venta', def: 1, num: 1, s: i => i.en_venta ? Number(i.precio_venta) || null : null, td: i => i.en_venta ? eur(i.precio_venta) : ''},
   {k: 'anio', l: 'Año', td: i => i.anio ?? ''},
   {k: 'cert', l: 'Cert. energ.', td: i => esc(i.cert_energetica || '')},
   {k: 'garaje', l: 'Garaje', td: i => si(i.garaje)},
@@ -417,22 +418,85 @@ const COLS_INM = [
   {k: 'etiqueta', l: 'Etiqueta', td: i => etiqBadge(i.etiqueta, i.etiqueta_color)},
   {k: 'web', l: 'Web', td: i => i.publicar_web ? '<span class="badge ok">Sí</span>' : '<span class="badge grey">No</span>'},
 ];
-const COLS_INM_DEF = COLS_INM.filter(c => c.def).map(c => c.k);
-// La selección se guarda por usuario en Firestore (config/columnas_inmuebles_<uid>) y en este navegador.
-const colsDocId = () => 'columnas_inmuebles_v2_' + (auth.currentUser?.uid || 'x');
-const colsLocal = () => 'eunna-cols-inm-v2-' + (auth.currentUser?.uid || 'x');
-let colsInm = null;
-async function cargarColsInm() {
-  if (colsInm) return colsInm;
-  let guardadas = null;
-  try { guardadas = JSON.parse(localStorage.getItem(colsLocal()) || 'null'); } catch (e) {}
-  try { const d = (await getDoc(docRef('config', colsDocId()))).data(); if (d?.columnas) guardadas = d.columnas; } catch (e) {}
-  const validas = Array.isArray(guardadas) ? guardadas.filter(k => COLS_INM.some(c => c.k === k)) : [];
-  colsInm = validas.length ? validas : [...COLS_INM_DEF];
-  return colsInm;
+// ---- Listados con columnas configurables (Inmuebles, Clientes) y orden al pulsar la cabecera ----
+// La selección se guarda por usuario en Firestore (config/<prefijo><uid>) y en este navegador.
+function columnasConfig(COLS, docPrefijo, localPrefijo) {
+  const def = COLS.filter(c => c.def).map(c => c.k);
+  const uid = () => auth.currentUser?.uid || 'x';
+  const cfg = {COLS, def, actual: null, docId: () => docPrefijo + uid(), local: () => localPrefijo + uid(),
+    async cargar() {
+      if (cfg.actual) return cfg.actual;
+      let guardadas = null;
+      try { guardadas = JSON.parse(localStorage.getItem(cfg.local()) || 'null'); } catch (e) {}
+      try { const d = (await getDoc(docRef('config', cfg.docId()))).data(); if (d?.columnas) guardadas = d.columnas; } catch (e) {}
+      const validas = Array.isArray(guardadas) ? guardadas.filter(k => COLS.some(c => c.k === k)) : [];
+      cfg.actual = validas.length ? validas : [...def];
+      return cfg.actual;
+    }};
+  return cfg;
+}
+const colsInmCfg = columnasConfig(COLS_INM, 'columnas_inmuebles_v2_', 'eunna-cols-inm-v2-');
+const botoneraCols = () => `<div class="btngroup">
+      <div class="dd" id="cols-dd"><button type="button" class="btn" id="cols-btn" aria-haspopup="true" aria-expanded="false">${ico('cols')} Columnas</button>
+        <div class="dd-menu cols-menu" id="cols-menu" hidden></div></div>
+      <button type="button" class="btn" id="cols-save" data-tip="Guardar configuración columnas">${ico('disk')} Guardar columnas</button>
+      <button type="button" class="btn tip-r" id="cols-reset" data-tip="Reestablecer configuración columnas" aria-label="Reestablecer configuración columnas">${ico('reset')}</button>
+    </div>`;
+// Conecta los botones Columnas, Guardar columnas y Reestablecer. est.visibles se actualiza y alCambiar(k) repinta.
+function activarColumnas(cfg, est, alCambiar) {
+  const menu = $('#cols-menu'), btn = $('#cols-btn');
+  const pintarMenu = () => {
+    menu.innerHTML = cfg.COLS.map(c => `<button type="button" class="dd-item${est.visibles.includes(c.k) ? ' on' : ''}" data-col="${c.k}"><span>${c.l}</span>${est.visibles.includes(c.k) ? ico('check') : ''}</button>`).join('');
+  };
+  const abrir = on => { menu.hidden = !on; btn.setAttribute('aria-expanded', on); btn.classList.toggle('on', on); if (on) pintarMenu(); };
+  btn.onclick = e => { e.stopPropagation(); abrir(menu.hidden); };
+  menu.onclick = async e => {
+    e.stopPropagation();
+    const b = e.target.closest('[data-col]'); if (!b) return;
+    const k = b.dataset.col;
+    if (est.visibles.includes(k)) { if (est.visibles.length === 1) return toast('Debe quedar al menos una columna', true); est.visibles = est.visibles.filter(x => x !== k); }
+    else est.visibles = cfg.COLS.map(c => c.k).filter(x => x === k || est.visibles.includes(x));
+    cfg.actual = [...est.visibles];
+    pintarMenu();
+    await alCambiar(k);
+  };
+  const cerrarFuera = e => { if (!document.body.contains(menu)) return document.removeEventListener('click', cerrarFuera); if (!e.target.closest('#cols-dd')) abrir(false); };
+  document.addEventListener('click', cerrarFuera);
+  $('#cols-save').onclick = async () => {
+    try { localStorage.setItem(cfg.local(), JSON.stringify(est.visibles)); } catch (e) {}
+    try { await setDoc(docRef('config', cfg.docId()), {columnas: est.visibles, modificado: ahora()}); toast('Configuración de columnas guardada'); }
+    catch (e) { toast('Guardado solo en este navegador: ' + (e.message || e), true); }
+  };
+  $('#cols-reset').onclick = async () => {
+    est.visibles = [...cfg.def]; cfg.actual = [...est.visibles];
+    try { localStorage.removeItem(cfg.local()); } catch (e) {}
+    try { await deleteDoc(docRef('config', cfg.docId())); } catch (e) {}
+    if (!menu.hidden) pintarMenu();
+    await alCambiar(null); toast('Columnas reestablecidas');
+  };
+}
+// Orden: c.s(x) da el valor a comparar; si la columna no lo tiene, se usa el texto que se ve en la celda.
+const txtPlano = h => String(h ?? '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
+const cmpTxt = new Intl.Collator('es', {numeric: true, sensitivity: 'base'}).compare;
+function ordenarLista(lista, COLS, orden) {
+  const c = COLS.find(x => x.k === orden.k); if (!c) return lista;
+  const val = x => { const v = c.s ? c.s(x) : txtPlano(c.td(x)); return v === undefined || v === null || v === '' || Number.isNaN(v) ? null : v; };
+  return lista.map(x => [x, val(x)]).sort(([, a], [, b]) => {
+    if (a === null) return b === null ? 0 : 1; // los vacíos siempre al final
+    if (b === null) return -1;
+    return (typeof a === 'number' && typeof b === 'number' ? a - b : cmpTxt(String(a), String(b))) * orden.dir;
+  }).map(([x]) => x);
+}
+const thOrden = (c, orden) => `<th data-sort="${c.k}" class="sortable${c.num ? ' num' : ''}${orden.k === c.k ? ' sorted' : ''}" title="Ordenar por ${esc(c.l)}">${c.l}<span class="sort-ico">${orden.k === c.k ? (orden.dir > 0 ? '↑' : '↓') : '⇅'}</span></th>`;
+// Pulsar una cabecera ordena de la A a la Z (o de menor a mayor); pulsarla otra vez, al revés.
+function enlazarOrden(root, orden, repintar) {
+  $$('th[data-sort]', root).forEach(th => th.onclick = () => {
+    if (orden.k === th.dataset.sort) orden.dir = -orden.dir; else { orden.k = th.dataset.sort; orden.dir = 1; }
+    repintar();
+  });
 }
 
-const filtrosInm = {q: '', op: '', estado: 'Disponible', tipo: ''};
+const filtrosInm = {q: '', op: '', estado: 'Disponible', tipo: '', orden: {k: 'modif', dir: -1}};
 async function vInmuebles() {
   app.innerHTML = `
   <div class="pagehead"><h1>${ico('build')} Inmuebles</h1><span class="sub" id="inm-count"></span><span class="sp"></span>
@@ -443,18 +507,13 @@ async function vInmuebles() {
     <select id="f-estado"><option value="">Todos los estados</option>${opts(ESTADOS)}</select>
     <select id="f-tipo"><option value="">Todos los tipos</option>${opts(TIPOS)}</select>
     <span class="sp"></span><span class="muted">Muestra hasta 500 inmuebles</span>
-    <div class="btngroup">
-      <div class="dd" id="cols-dd"><button type="button" class="btn" id="cols-btn" aria-haspopup="true" aria-expanded="false">${ico('cols')} Columnas</button>
-        <div class="dd-menu cols-menu" id="cols-menu" hidden></div></div>
-      <button type="button" class="btn" id="cols-save" data-tip="Guardar configuración columnas">${ico('disk')} Guardar columnas</button>
-      <button type="button" class="btn tip-r" id="cols-reset" data-tip="Reestablecer configuración columnas" aria-label="Reestablecer configuración columnas">${ico('reset')}</button>
-    </div></div>
+    ${botoneraCols()}</div>
     <div id="inm-list"></div></div>`;
   $('#f-op').value = filtrosInm.op; $('#f-estado').value = filtrosInm.estado; $('#f-tipo').value = filtrosInm.tipo;
   let todos = [];
-  let visibles = [...await cargarColsInm()];
+  const est = {visibles: [...await colsInmCfg.cargar()]};
   const cargarPropietarios = async () => {
-    if (!visibles.includes('propietario')) return;
+    if (!est.visibles.includes('propietario')) return;
     await Promise.all([...new Set(todos.map(i => i.propietario_id).filter(Boolean))].map(id => clientePorId(id).catch(() => null)));
   };
   const cargar = async () => {
@@ -467,45 +526,20 @@ async function vInmuebles() {
     const lista = todos.filter(i => (!filtrosInm.op || i[filtrosInm.op] == 1) && (!filtrosInm.tipo || i.tipo === filtrosInm.tipo) &&
       (!q || [i.ref, i.alias, i.titulo, i.poblacion, i.direccion, i.zona].some(v => String(v || '').toLowerCase().includes(q))))
       .sort((a, b) => String(b.modificado || '').localeCompare(String(a.modificado || '')));
-    const cols = COLS_INM.filter(c => visibles.includes(c.k));
+    const cols = COLS_INM.filter(c => est.visibles.includes(c.k));
+    const ordenada = ordenarLista(lista, COLS_INM, filtrosInm.orden);
     $('#inm-count').textContent = `${lista.length} inmueble${lista.length === 1 ? '' : 's'}`;
-    $('#inm-list').innerHTML = !lista.length ? '<div class="empty">No hay inmuebles con estos filtros</div>' : `<div style="overflow-x:auto"><table class="tbl"><thead><tr>${cols.map(c => `<th${c.num ? ' class="num"' : ''}>${c.l}</th>`).join('')}</tr></thead><tbody>
-      ${lista.map(i => `<tr data-go="#/inmueble/${i.id}">${cols.map(c => `<td${c.num ? ' class="num"' : ''}>${c.td(i)}</td>`).join('')}</tr>`).join('')}
+    $('#inm-list').innerHTML = !lista.length ? '<div class="empty">No hay inmuebles con estos filtros</div>' : `<div style="overflow-x:auto"><table class="tbl"><thead><tr>${cols.map(c => thOrden(c, filtrosInm.orden)).join('')}</tr></thead><tbody>
+      ${ordenada.map(i => `<tr data-go="#/inmueble/${i.id}">${cols.map(c => `<td${c.num ? ' class="num"' : ''}>${c.td(i)}</td>`).join('')}</tr>`).join('')}
       </tbody></table></div>`;
     enlazarFilas($('#inm-list'));
+    enlazarOrden($('#inm-list'), filtrosInm.orden, pintar);
   };
   // ---- selector de columnas ----
-  const menu = $('#cols-menu'), btn = $('#cols-btn');
-  const pintarMenu = () => {
-    menu.innerHTML = COLS_INM.map(c => `<button type="button" class="dd-item${visibles.includes(c.k) ? ' on' : ''}" data-col="${c.k}"><span>${c.l}</span>${visibles.includes(c.k) ? ico('check') : ''}</button>`).join('');
-  };
-  const abrir = on => { menu.hidden = !on; btn.setAttribute('aria-expanded', on); btn.classList.toggle('on', on); if (on) pintarMenu(); };
-  btn.onclick = e => { e.stopPropagation(); abrir(menu.hidden); };
-  menu.onclick = async e => {
-    e.stopPropagation();
-    const b = e.target.closest('[data-col]'); if (!b) return;
-    const k = b.dataset.col;
-    if (visibles.includes(k)) { if (visibles.length === 1) return toast('Debe quedar al menos una columna', true); visibles = visibles.filter(x => x !== k); }
-    else visibles = COLS_INM.map(c => c.k).filter(x => x === k || visibles.includes(x));
-    colsInm = [...visibles];
-    pintarMenu();
-    if (k === 'propietario' && visibles.includes(k)) await cargarPropietarios();
+  activarColumnas(colsInmCfg, est, async k => {
+    if (k === 'propietario' && est.visibles.includes(k)) await cargarPropietarios();
     pintar();
-  };
-  const cerrarFuera = e => { if (!document.body.contains(menu)) return document.removeEventListener('click', cerrarFuera); if (!e.target.closest('#cols-dd')) abrir(false); };
-  document.addEventListener('click', cerrarFuera);
-  $('#cols-save').onclick = async () => {
-    try { localStorage.setItem(colsLocal(), JSON.stringify(visibles)); } catch (e) {}
-    try { await setDoc(docRef('config', colsDocId()), {columnas: visibles, modificado: ahora()}); toast('Configuración de columnas guardada'); }
-    catch (e) { toast('Guardado solo en este navegador: ' + (e.message || e), true); }
-  };
-  $('#cols-reset').onclick = async () => {
-    visibles = [...COLS_INM_DEF]; colsInm = [...visibles];
-    try { localStorage.removeItem(colsLocal()); } catch (e) {}
-    try { await deleteDoc(docRef('config', colsDocId())); } catch (e) {}
-    if (!menu.hidden) pintarMenu();
-    pintar(); toast('Columnas reestablecidas');
-  };
+  });
 
   $('#f-q').oninput = e => { filtrosInm.q = e.target.value; pintar(); };
   $('#f-op').onchange = e => { filtrosInm.op = e.target.value; pintar(); };
@@ -802,7 +836,49 @@ function fotosUI(i) {
 /* ======================================================================
    CLIENTES (incluye propietarios: se filtran con la casilla "Tipo")
    ====================================================================== */
-const filtrosCli = {q: '', tipo: ''};
+const fechaS = campo => x => parseFecha(x[campo])?.getTime();
+const nContactos = new Map(); // id cliente -> nº de comentarios/contactos
+const COLS_CLI = [
+  {k: 'cod', l: 'Cód.', def: 1, s: c => c.codigo_mobilia || c.id, td: c => esc(c.codigo_mobilia || c.id)},
+  {k: 'modif', l: 'Modif.', def: 1, s: fechaS('modificado'), td: c => hace(c.modificado)},
+  {k: 'nombre', l: 'Nombre', def: 1, s: c => c.nombre, td: c => `<b>${esc(c.nombre)}</b>`},
+  {k: 'dni', l: 'DNI', def: 1, td: c => esc(c.dni || '')},
+  {k: 'telefonos', l: 'Teléfonos', def: 1, td: c => [c.telefono, c.telefono2].filter(Boolean).map(esc).join('<br>')},
+  {k: 'email', l: 'E-mail', def: 1, td: c => esc(c.email || '')},
+  {k: 'direccion', l: 'Dirección', def: 1, td: c => esc(c.direccion || '')},
+  {k: 'provincia', l: 'Provincia', def: 1, td: c => esc(c.provincia || '')},
+  {k: 'poblacion', l: 'Población', def: 1, td: c => esc(c.poblacion || '')},
+  {k: 'cp', l: 'Código Postal', def: 1, td: c => esc(c.cp || '')},
+  {k: 'contactos', l: 'Contactos', def: 1, num: 1, s: c => nContactos.get(Number(c.id)) || null, td: c => nContactos.get(Number(c.id)) || ''},
+  {k: 'ultimo', l: 'Último contacto', s: fechaS('ultimo_contacto'), td: c => { const d = diasDesde(c.ultimo_contacto);
+    return d === null ? '<span class="muted">Sin contactos</span>' : d > 7 ? `<span class="warn-txt">⚠ hace ${d} días</span>` : `<span class="muted">hace ${d} días</span>`; }},
+  {k: 'calificacion', l: 'Calificación', def: 1, s: c => c.calificacion || 0, td: c => estrellas(c.calificacion || 0)},
+  {k: 'idioma', l: 'Idioma', def: 1, td: c => esc(c.idioma || '')},
+  {k: 'grupo', l: 'Grupos', def: 1, s: c => c.grupo, td: c => c.grupo ? `<span class="${grupoCls(c.grupo)}">${esc(c.grupo)}</span>` : ''},
+  {k: 'tipo', l: 'Tipo', td: c => [c.es_propietario == 1 ? 'Propietario' : '', c.es_demandante == 1 ? 'Demandante' : ''].filter(Boolean).join(' · ')},
+  {k: 'origen', l: 'Campaña', def: 1, td: c => esc(c.origen || '')},
+  {k: 'alta', l: 'Alta', def: 1, s: fechaS('alta'), td: c => fechaTxt(c.alta, false)},
+  {k: 'agente', l: 'Agente creación', def: 1, td: c => esc(c.agente_alta || '')},
+  {k: 'proximo', l: 'Próximo seguimiento', def: 1, s: fechaS('proximo_seguimiento'), td: c => fechaTxt(c.proximo_seguimiento, false)},
+];
+const colsCliCfg = columnasConfig(COLS_CLI, 'columnas_clientes_v2_', 'eunna-cols-cli-v2-');
+// Cuenta los comentarios (contactos) de los clientes que se ven, de 30 en 30.
+async function contarContactos(lista) {
+  const ids = [...new Set(lista.map(c => Number(c.id)).filter(id => id && !nContactos.has(id)))];
+  for (let i = 0; i < ids.length; i += 30) {
+    const trozo = ids.slice(i, i + 30);
+    try {
+      const coms = await leer('comentarios', where('entidad', '==', 'cliente'), where('entidad_id', 'in', trozo));
+      trozo.forEach(id => nContactos.set(id, 0));
+      coms.forEach(x => nContactos.set(Number(x.entidad_id), (nContactos.get(Number(x.entidad_id)) || 0) + 1));
+    } catch (e) { console.warn('contactos', e); }
+  }
+}
+
+/* ======================================================================
+   CLIENTES (incluye propietarios: se filtran con la casilla "Tipo")
+   ====================================================================== */
+const filtrosCli = {q: '', tipo: '', orden: {k: 'nombre', dir: 1}};
 async function vClientes() {
   app.innerHTML = `
   <div class="pagehead"><h1>${ico('users')} Clientes</h1><span class="sub" id="cli-count"></span><span class="sp"></span>
@@ -810,29 +886,43 @@ async function vClientes() {
   <div class="card"><div class="toolbar">
     <input id="f-q" placeholder="Nombre o teléfono (escribe al menos 2 letras)…" style="width:320px" value="${esc(filtrosCli.q)}">
     <select id="f-tipo"><option value="">Todos</option><option value="prop">Propietarios</option><option value="dem">Demandantes</option></select>
-    <span class="sp"></span></div><div id="cli-list"></div></div>`;
+    <span class="sp"></span><span class="muted">Muestra los 100 primeros (busca para ver otros)</span>
+    ${botoneraCols()}</div><div id="cli-list"></div></div>`;
   $('#f-tipo').value = filtrosCli.tipo;
-  const pintar = lista => {
-    const f = $('#f-tipo').value;
-    const filtrada = lista.filter(c => !f || (f === 'prop' ? c.es_propietario == 1 : c.es_demandante == 1));
+  nContactos.clear();
+  const est = {visibles: [...await colsCliCfg.cargar()]};
+  let actual = [];
+  const pintar = () => {
+    const f = filtrosCli.tipo;
+    const filtrada = actual.filter(c => !f || (f === 'prop' ? c.es_propietario == 1 : c.es_demandante == 1));
+    const cols = COLS_CLI.filter(c => est.visibles.includes(c.k));
     $('#cli-count').textContent = `${filtrada.length} cliente${filtrada.length === 1 ? '' : 's'}`;
-    $('#cli-list').innerHTML = !filtrada.length ? '<div class="empty">No hay clientes</div>' : `<table class="tbl"><thead><tr><th>Código</th><th>Nombre</th><th>Teléfono</th><th>Email</th><th>Grupo</th><th>Tipo</th><th>Último contacto</th></tr></thead><tbody>
-      ${filtrada.map(c => { const d = diasDesde(c.ultimo_contacto);
-        return `<tr data-go="#/cliente/${c.id}"><td>${esc(c.codigo_mobilia || c.id)}</td><td><b>${esc(c.nombre)}</b></td><td>${esc(c.telefono || '')}</td><td>${esc(c.email || '')}</td>
-        <td><span class="${grupoCls(c.grupo)}">${esc(c.grupo || '')}</span></td><td>${c.es_propietario == 1 ? 'Propietario ' : ''}${c.es_demandante == 1 ? 'Demandante' : ''}</td>
-        <td>${d === null ? '<span class="muted">Sin contactos</span>' : d > 7 ? `<span class="warn-txt">⚠ hace ${d} días</span>` : `<span class="muted">hace ${d} días</span>`}</td></tr>`; }).join('')}</tbody></table>`;
+    $('#cli-list').innerHTML = !filtrada.length ? '<div class="empty">No hay clientes</div>' : `<div style="overflow-x:auto"><table class="tbl"><thead><tr>${cols.map(c => thOrden(c, filtrosCli.orden)).join('')}</tr></thead><tbody>
+      ${ordenarLista(filtrada, COLS_CLI, filtrosCli.orden).map(c => `<tr data-go="#/cliente/${c.id}">${cols.map(k => `<td${k.num ? ' class="num"' : ''}>${k.td(c)}</td>`).join('')}</tr>`).join('')}
+      </tbody></table></div>`;
     enlazarFilas($('#cli-list'));
+    enlazarOrden($('#cli-list'), filtrosCli.orden, pintar);
+  };
+  const mostrar = async lista => {
+    actual = lista;
+    if (est.visibles.includes('contactos')) await contarContactos(actual);
+    pintar();
   };
   let ultimos = [];
-  const cargarInicial = async () => { ultimos = await leer('clientes', orderBy('nombre'), limit(100)); pintar(ultimos); };
   let t;
   $('#f-q').oninput = e => { clearTimeout(t); filtrosCli.q = e.target.value; t = setTimeout(async () => {
     const q = filtrosCli.q.trim();
-    if (q.length < 2) return pintar(ultimos);
-    pintar(await buscarClientes(q));
+    if (q.length < 2) return mostrar(ultimos);
+    mostrar(await buscarClientes(q));
   }, 300); };
-  $('#f-tipo').onchange = e => { filtrosCli.tipo = e.target.value; pintar(filtrosCli.q.trim().length >= 2 ? [] : ultimos); };
-  await cargarInicial();
+  $('#f-tipo').onchange = e => { filtrosCli.tipo = e.target.value; pintar(); };
+  activarColumnas(colsCliCfg, est, async k => {
+    if (k === 'contactos' && est.visibles.includes(k)) await contarContactos(actual);
+    pintar();
+  });
+  ultimos = await leer('clientes', orderBy('nombre'), limit(100));
+  const q = filtrosCli.q.trim();
+  await mostrar(q.length >= 2 ? await buscarClientes(q) : ultimos);
 }
 
 async function vCliente(id, tabIni) {
@@ -870,7 +960,9 @@ async function vCliente(id, tabIni) {
       <label class="f">Teléfono 2<input name="telefono2"></label>
       <label class="f c2">Email<input name="email" type="email"></label>
       <label class="f">Grupo<select name="grupo">${opts(GRUPOS)}</select></label>
-      <label class="f">Origen<select name="origen">${opts(ORIGENES)}</select></label>
+      <label class="f">Campaña / origen<select name="origen">${opts(ORIGENES)}</select></label>
+      <label class="f">Idioma<select name="idioma">${opts(IDIOMAS)}</select></label>
+      <label class="f">Próximo seguimiento<input name="proximo_seguimiento" type="date"></label>
       <div class="c4 inline"><b style="font-size:12.5px">Tipo:</b>
         <label class="chk"><input type="checkbox" name="es_propietario"> Propietario</label>
         <label class="chk"><input type="checkbox" name="es_demandante"> Demandante</label></div>
@@ -880,6 +972,7 @@ async function vCliente(id, tabIni) {
       <label class="f c2">Dirección<input name="direccion"></label>
       <label class="f">Población<input name="poblacion"></label>
       <label class="f">C. postal<input name="cp"></label>
+      <label class="f">Provincia<input name="provincia"></label>
     </div>
     <div class="sec">Observaciones</div>
     <label class="f"><textarea name="notas" rows="4"></textarea></label>
