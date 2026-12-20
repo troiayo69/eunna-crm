@@ -372,6 +372,47 @@ function gestionarEtiquetas(onCambio) {
   };
   modal('', b => { $('#modal .modal').classList.add('wide'); pintar(b); });
 }
+// Grupos de clientes (Comprador, Vendedor...): lista editable en config/grupos.
+let grupos = null;
+async function cargarGrupos() {
+  if (grupos) return grupos;
+  try { const d = (await getDoc(docRef('config', 'grupos'))).data(); grupos = Array.isArray(d?.lista) ? d.lista : null; } catch (e) {}
+  if (!grupos) grupos = [...GRUPOS];
+  return grupos;
+}
+// Ventana para añadir, renombrar y quitar grupos. Al renombrar, se cambia también en los clientes que lo tienen.
+function gestionarGrupos(onCambio) {
+  const filas = grupos.map(g => ({nombre: g, antes: g}));
+  const pintar = b => {
+    b.innerHTML = `<h3>Grupos de clientes</h3>
+      <table class="tbl"><thead><tr><th>Grupo</th><th style="width:90px;text-align:right"><button class="btn sm" data-add title="Añadir">${ico('plus')}</button></th></tr></thead><tbody>
+      ${filas.map((g, k) => `<tr data-k="${k}"><td><input data-f="nombre" value="${esc(g.nombre)}" maxlength="40" style="width:100%"></td>
+        <td style="text-align:right"><button class="btn sm danger" data-del="${k}" title="Quitar">${ico('trash')}</button></td></tr>`).join('') || '<tr><td colspan="2" class="muted">Sin grupos</td></tr>'}
+      </tbody></table>
+      <p class="muted" style="font-size:12px">Si cambias el nombre de un grupo, se cambia también en los clientes que lo tienen. Quitar un grupo no lo borra de los clientes que ya lo tienen.</p>
+      <div class="acts"><button class="btn" data-cerrar>Cerrar</button><button class="btn pri" data-ok>${ico('save')} Guardar</button></div>`;
+    pintarIconos(b);
+    const leerFilas = () => $$('tr[data-k]', b).forEach(tr => { filas[tr.dataset.k].nombre = $('[data-f=nombre]', tr).value.trim(); });
+    $('[data-add]', b).onclick = () => { leerFilas(); filas.push({nombre: '', antes: ''}); pintar(b); $$('[data-f=nombre]', b).pop().focus(); };
+    $$('[data-del]', b).forEach(x => x.onclick = () => { leerFilas(); filas.splice(Number(x.dataset.del), 1); pintar(b); });
+    $('[data-cerrar]', b).onclick = () => cerrarModal();
+    $('[data-ok]', b).onclick = async () => {
+      leerFilas();
+      const lista = [...new Set(filas.map(g => g.nombre).filter(Boolean))];
+      try {
+        await setDoc(docRef('config', 'grupos'), {lista, modificado: ahora()});
+        let n = 0;
+        for (const g of filas.filter(g => g.antes && g.nombre && g.antes !== g.nombre)) {
+          for (const c of await leer('clientes', where('grupo', '==', g.antes))) {
+            await setDoc(docRef('clientes', c.id), {grupo: g.nombre, modificado: ahora()}, {merge: true}); n++;
+          }
+        }
+        grupos = lista; toast('Grupos guardados' + (n ? ` (${n} cliente${n > 1 ? 's' : ''} actualizado${n > 1 ? 's' : ''})` : '')); cerrarModal(); onCambio && onCambio();
+      } catch (e) { toast(e.message, 1); }
+    };
+  };
+  modal('', pintar);
+}
 // Agentes: el equipo de Configuración (Nuestro equipo) y los usuarios con nombre en NOMBRES.
 async function cargarAgentes() {
   let eq = [];
@@ -1099,7 +1140,7 @@ async function vCliente(id, tabIni) {
       <label class="f">Teléfono móvil<input name="telefono"></label>
       <label class="f">Teléfono 2<input name="telefono2"></label>
       <label class="f c2">Email<input name="email" type="email"></label>
-      <label class="f">Grupo<select name="grupo">${opts(GRUPOS)}</select></label>
+      <label class="f">Grupo<select name="grupo" id="grupo-sel"></select></label>
       <label class="f">Campaña / origen<select name="origen">${opts(ORIGENES)}</select></label>
       <label class="f">Idioma<select name="idioma">${opts(IDIOMAS)}</select></label>
       <label class="f">Próximo seguimiento<input name="proximo_seguimiento" type="date"></label>
@@ -1132,6 +1173,9 @@ async function vCliente(id, tabIni) {
   <div class="savebar" id="savebar"><span class="dirty-dot"></span><span class="muted" id="savemsg">Sin cambios</span><span class="sp"></span><button class="btn pri" id="save2">${ico('save')} Guardar</button></div>`;
 
   const panel = $('#tp-general');
+  await cargarGrupos();
+  const grupoOpts = () => { const sel = $('#grupo-sel'), v = sel.value || c.grupo || ''; sel.innerHTML = opts(grupos, v); sel.value = v; };
+  grupoOpts();
   rellenar(panel, c);
   let dirty = false;
   const marcar = () => { dirty = true; $('#savebar').classList.add('dirty'); $('#savemsg').textContent = 'Cambios sin guardar'; };
@@ -1476,12 +1520,19 @@ async function vConfig() {
       <div class="c2">${imgPick('banner_servicios', 'Banner Servicios')}</div>
       <div class="c2">${imgPick('banner_contacto', 'Banner Contacto')}</div>
     </div>
+    <div class="sec">Tablas auxiliares</div>
+    <p class="muted" style="margin:-4px 0 10px">Listas de opciones que se usan en las fichas.</p>
+    <div class="inline" style="margin-bottom:6px"><b style="min-width:150px">Grupos de clientes</b><span class="muted" id="grupos-res" style="flex:1"></span><button class="btn" id="grupos-edit">${ico('cols')} Editar grupos</button></div>
     <div class="sec">Nuestro equipo</div>
     <label class="chk" style="margin-bottom:10px"><input type="checkbox" name="equipo_centrado"> Que salga en el centro de la página en la web</label>
     <div id="equipo"></div><button class="btn sm" id="eq-add">${ico('plus')} Añadir persona</button>
     <input type="file" id="cfg-file" accept="image/*" hidden>
   </div>`;
   const box = $('#cfg'); rellenar(box, c);
+  await cargarGrupos();
+  const resGrupos = () => { $('#grupos-res').textContent = grupos.join(' · '); };
+  resGrupos();
+  $('#grupos-edit').onclick = () => gestionarGrupos(resGrupos);
   const file = $('#cfg-file'); let destino = null;
   file.onchange = async () => {
     if (!file.files[0]) return;
