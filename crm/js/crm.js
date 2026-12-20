@@ -1082,7 +1082,7 @@ async function vCliente(id, tabIni) {
     <div style="flex:1"><div class="facts" style="margin:6px 0 10px">${c.ultimo_contacto ? `<span>Último contacto <b>${fechaTxt(c.ultimo_contacto)}</b></span>` : ''}
       ${dd !== null && dd > 7 ? `<span class="warn-txt">⚠ ${dd} días sin contacto</span>` : ''}</div>
       <span class="${grupoCls(c.grupo)}">${esc((c.grupo || '').toUpperCase())}</span></div>
-    <div class="quick">${c.telefono ? `<a class="btn" href="${waLink(c.telefono)}" target="_blank">${ico('wa')} WhatsApp</a><a class="btn" href="tel:${telLimpio(c.telefono)}">${ico('phone')} Llamar</a>` : ''}${c.email ? `<a class="btn" href="mailto:${esc(c.email)}">${ico('mail')} Email</a>` : ''}</div>
+    <div class="quick">${c.telefono ? `<a class="btn" href="${waLink(c.telefono)}" target="_blank">${ico('wa')} WhatsApp</a><a class="btn" href="tel:${telLimpio(c.telefono)}">${ico('phone')} Llamar</a>` : ''}${c.email ? `<a class="btn" href="mailto:${esc(c.email)}">${ico('mail')} Email</a><button class="btn" id="cumple-prueba" title="Envía ahora a este cliente el correo de cumpleaños">🎂 Prueba felicitación</button>` : ''}</div>
   </div>`}
   <div class="tabs" id="tabs">
     <button data-t="general">${ico('info')} Datos</button>
@@ -1152,6 +1152,17 @@ async function vCliente(id, tabIni) {
     } catch (e) { toast(e.message, 1); }
   }
   $('#save').onclick = guardar; $('#save2').onclick = guardar;
+  if ($('#cumple-prueba')) $('#cumple-prueba').onclick = async e => {
+    const b = e.currentTarget;
+    if (!(await confirmar(`Enviar ahora la felicitación de cumpleaños a ${c.nombre} (${c.email})`, 'Enviar'))) return;
+    b.disabled = true;
+    try {
+      await httpsCallable(getFunctions(undefined, 'us-central1'), 'pruebaCumple')({para: c.email.trim(), nombre: (c.nombre || '').trim()});
+      toast('Felicitación enviada a ' + c.email + ' ✓');
+    } catch (err) {
+      toast('No se pudo enviar: ' + (err.code === 'functions/not-found' || err.message === 'internal' ? 'el envío no está activado en Firebase' : err.message), 1);
+    } finally { b.disabled = false; }
+  };
   if (!nuevo) $('#del').onclick = async () => {
     if (!(await confirmar(`Eliminar a ${c.nombre} y sus comentarios`))) return;
     await deleteDoc(docRef('clientes', id)); await borrarComentarios('cliente', id);
