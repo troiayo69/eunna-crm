@@ -1360,8 +1360,16 @@ const panelDistribucion = () => `
 // Pestaña Equipamiento de la demanda: bloques de casillas (campo eq_<clave>).
 const EQUIPAMIENTO = [
   ['Vivienda', [['Piscina (comunitaria o privada)', 'piscina'], ['Piscina privada', 'piscina_privada'], ['Piscina comunitaria', 'piscina_comunitaria'], ['Zonas comunes', 'zonas_comunes'], ['Zonas verdes', 'zonas_verdes'], ['Zonas infantiles', 'zonas_infantiles'], ['Admite mascotas', 'mascotas'], ['Bodega', 'bodega'], ['Aire acondicionado', 'aire'], ['Barbacoa', 'barbacoa'], ['Solarium', 'solarium'], ['Gimnasio', 'gimnasio'], ['Pistas de pádel', 'padel'], ['Pista multiusos', 'multiusos'], ['Pista de tenis', 'tenis']]],
+  ['Locales / Naves', [['Cámara frigorífica', 'camara_frigorifica'], ['Asfaltado', 'asfaltado'], ['Alumbrado', 'alumbrado'], ['Urbanizado', 'urbanizado'], ['Patio', 'patio'], ['Muelle de carga', 'muelle_carga'], ['Puente grúa', 'puente_grua'], ['Grúa montacargas', 'grua_montacargas'], ['Báscula', 'bascula'], ['Cubierta', 'cubierta'], ['Porches', 'porches'], ['Cerrado', 'cerrado'], ['Vallado', 'vallado'], ['Pozo', 'pozo'], ['Montacargas', 'montacargas'], ['Vado', 'vado'], ['Acometidas', 'acometidas'], ['Tiene oficinas', 'tiene_oficinas'], ['Aislada', 'aislada']], () => `<div class="form" style="grid-template-columns:1fr 1fr;margin-bottom:12px">
+      ${dRango('Aforo', 'aforo')}${dRango('Metros oficinas', 'm2_oficinas', ' m²')}
+      ${dMin('Nº oficinas', 'oficinas')}<span></span>
+      ${dMin('Nº entradas', 'entradas')}${dMin('Nº entradas TIR', 'entradas_tir')}
+      <label class="f">Salida de humos<select name="salida_humos">${opts(['No valorable', 'Sí', 'No'])}</select></label></div>`],
+  ['Servicios básicos', [['Internet', 'internet'], ['Intranet', 'intranet'], ['Agua', 'agua'], ['Luz', 'luz'], ['Gas', 'gas'], ['Teléfono', 'telefono'], ['Calefacción', 'calefaccion']]],
+  ['Seguridad', [['Caja fuerte', 'caja_fuerte'], ['Alarma interior', 'alarma_interior'], ['Alarma perimetral', 'alarma_perimetral'], ['Puerta blindada', 'puerta_blindada'], ['Puerta anti-okupa', 'puerta_antiokupa'], ['Salida de emergencia', 'salida_emergencia'], ['Tratamiento ignífugo', 'ignifugo'], ['Sistema anti-incendios', 'antiincendios'], ['Vigilancia', 'vigilancia']]],
+  ['Accesibilidad', [['Adaptado', 'adaptado'], ['Acceso minusválidos', 'acceso_minusvalidos']]],
 ];
-const panelEquipamiento = () => EQUIPAMIENTO.map(([t, l], n) => `<div class="sec"${n ? '' : ' style="margin-top:4px"'}>${t}</div>
+const panelEquipamiento = () => EQUIPAMIENTO.map(([t, l, extra], n) => `<div class="sec"${n ? '' : ' style="margin-top:4px"'}>${t}</div>${extra ? extra() : ''}
     <div class="form" style="grid-template-columns:1fr 1fr;gap:10px 16px">${l.map(([x, k]) => dChk(x, 'eq_' + k)).join('')}</div>`).join('');
 
 async function vDemanda(id, clienteIni, solicitudIni, tabIni) {
