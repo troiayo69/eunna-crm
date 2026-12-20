@@ -1357,6 +1357,13 @@ const panelDistribucion = () => `
     <div class="sec">Otras características</div>
     <div class="form" style="grid-template-columns:1fr 1fr;gap:10px 16px">${OTRAS_CARAC.map(([l, k]) => dChk(l, k)).join('')}</div>`;
 
+// Pestaña Equipamiento de la demanda: bloques de casillas (campo eq_<clave>).
+const EQUIPAMIENTO = [
+  ['Vivienda', [['Piscina (comunitaria o privada)', 'piscina'], ['Piscina privada', 'piscina_privada'], ['Piscina comunitaria', 'piscina_comunitaria'], ['Zonas comunes', 'zonas_comunes'], ['Zonas verdes', 'zonas_verdes'], ['Zonas infantiles', 'zonas_infantiles'], ['Admite mascotas', 'mascotas'], ['Bodega', 'bodega'], ['Aire acondicionado', 'aire'], ['Barbacoa', 'barbacoa'], ['Solarium', 'solarium'], ['Gimnasio', 'gimnasio'], ['Pistas de pádel', 'padel'], ['Pista multiusos', 'multiusos'], ['Pista de tenis', 'tenis']]],
+];
+const panelEquipamiento = () => EQUIPAMIENTO.map(([t, l], n) => `<div class="sec"${n ? '' : ' style="margin-top:4px"'}>${t}</div>
+    <div class="form" style="grid-template-columns:1fr 1fr;gap:10px 16px">${l.map(([x, k]) => dChk(x, 'eq_' + k)).join('')}</div>`).join('');
+
 async function vDemanda(id, clienteIni, solicitudIni, tabIni) {
   const nuevo = !id;
   let d;
@@ -1391,7 +1398,7 @@ async function vDemanda(id, clienteIni, solicitudIni, tabIni) {
     <div class="card card-b" id="cli-box"></div>
   </div>
   <div class="card" style="margin-top:16px">
-    <div class="tabs" id="dtabs" style="margin-top:0"><button data-t="datos" class="on">Qué busca</button><button data-t="dist">${ico('dash')} Distribución</button>${nuevo ? '' : `<button data-t="coin">${ico('build')} Inmuebles que encajan <span class="n">${coin.length}</span></button><button data-t="comentarios">${ico('chat')} Comentarios <span class="n" id="n-com">${ncom}</span></button>`}</div>
+    <div class="tabs" id="dtabs" style="margin-top:0"><button data-t="datos" class="on">Qué busca</button><button data-t="dist">${ico('dash')} Distribución</button><button data-t="equip">${ico('info')} Equipamiento</button>${nuevo ? '' : `<button data-t="coin">${ico('build')} Inmuebles que encajan <span class="n">${coin.length}</span></button><button data-t="comentarios">${ico('chat')} Comentarios <span class="n" id="n-com">${ncom}</span></button>`}</div>
     <div class="card-b tabpanel" id="dp-datos"><div class="form">
       <div class="f" style="justify-content:flex-end"><label class="chk"><input type="checkbox" name="activa"> Activa</label></div>
       <label class="f">Estado<select name="estado">${opts(EST_DEM)}</select></label>
@@ -1421,6 +1428,7 @@ async function vDemanda(id, clienteIni, solicitudIni, tabIni) {
     <div class="sec">Notas</div>
     <label class="f"><textarea name="notas" rows="3"></textarea></label></div>
     <div class="card-b tabpanel" id="dp-dist" hidden>${panelDistribucion()}</div>
+    <div class="card-b tabpanel" id="dp-equip" hidden>${panelEquipamiento()}</div>
     ${nuevo ? '' : `<div class="card-b tabpanel" id="dp-coin" hidden>
       <p class="muted" style="margin-top:0">Inmuebles disponibles que encajan con la operación, el tipo, la localización y el precio (entre el 70 % y el 130 % del orientativo, o los importes manuales). Marca los que quieras enviar.</p>
       <div id="coin-list"></div><div class="inline" style="margin-top:10px"><button class="btn" id="copiar">Copiar selección</button></div></div>
@@ -1437,8 +1445,9 @@ async function vDemanda(id, clienteIni, solicitudIni, tabIni) {
     const l = await cargarLista(sel.dataset.lista), v = d[sel.name] || '';
     sel.innerHTML = `<option value="">${esc(sel.dataset.vacio)}</option>` + opts(v && !l.includes(v) ? [...l, v] : l);
   }
-  rellenar(form, d); rellenar(dist, d);
-  dist.addEventListener('input', () => marcar()); dist.addEventListener('change', () => marcar());
+  const equip = $('#dp-equip');
+  rellenar(form, d); rellenar(dist, d); rellenar(equip, d);
+  [dist, equip].forEach(x => { x.addEventListener('input', () => marcar()); x.addEventListener('change', () => marcar()); });
   // Tipo de cruce (botones) e importes manuales
   const pintarCruce = () => {
     const v = form.querySelector('[name=tipo_cruce]').value;
@@ -1518,7 +1527,7 @@ async function vDemanda(id, clienteIni, solicitudIni, tabIni) {
   }
 
   async function guardar() {
-    const f = {...recoger(form), ...recoger(dist)};
+    const f = {...recoger(form), ...recoger(dist), ...recoger(equip)};
     try {
       if (!clienteId) {
         const nc = {}; $$('[data-nc]').forEach(i => nc[i.dataset.nc] = i.value.trim());
