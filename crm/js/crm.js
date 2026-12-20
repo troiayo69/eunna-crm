@@ -376,6 +376,10 @@ function gestionarEtiquetas(onCambio) {
 const LISTAS = {
   grupos: {titulo: 'Grupos de clientes', def: GRUPOS, campo: 'grupo'},
   campanas: {titulo: 'Campañas de captación', def: ['Ninguna', 'FACEBOOK', 'Fotocasa', 'Idealista', 'MilAnuncios', 'Web'], campo: 'origen'},
+  provincias: {titulo: 'Provincias', def: ['Valencia', 'Alicante', 'Castellón'], campo: 'provincia', col: 'demandas'},
+  poblaciones: {titulo: 'Poblaciones', def: ['Valencia', 'Alboraya', 'Burjassot', 'Paterna', 'Mislata', 'Torrent', 'Xirivella', 'Tavernes Blanques', 'Almàssera', 'Meliana', 'Puçol', 'Sagunto'], campo: 'poblacion', col: 'demandas'},
+  zonas: {titulo: 'Zonas', def: [], campo: 'zona', col: 'demandas'},
+  subzonas: {titulo: 'Subzonas', def: [], campo: 'subzona', col: 'demandas'},
   fases: {titulo: 'Fases de demanda', def: ['Sin fase definida', 'EN ESPERA', 'PRIMER CONTACTO', 'VISITANDO', 'NEGOCIANDO', 'FIRMA CONTRATO', 'NOTARIO'], campo: 'fase', col: 'demandas'},
 };
 const listas = {};
@@ -1299,9 +1303,16 @@ async function coincidencias(d) {
   return inms.filter(i => {
     const p = precioOp(i);
     if (d.tipo && i.tipo !== d.tipo) return false;
+    if (d.provincia && i.provincia && norm(i.provincia) !== norm(d.provincia)) return false;
     if (d.poblacion && !norm(i.poblacion).includes(norm(d.poblacion))) return false;
     if (d.zona && !norm(i.zona).includes(norm(d.zona))) return false;
-    if (d.precio && p && (p < d.precio * 0.7 || p > d.precio * 1.3)) return false;
+    if (d.subzona && !norm(i.subzona || i.zona).includes(norm(d.subzona))) return false;
+    // Por repercusión se compara el precio por m² construido
+    const m2 = Number(i.m2_construidos) || 0, v = d.tipo_cruce === 'repercusion' ? (p && m2 ? p / m2 : null) : p;
+    if (d.importes_manual == 1 && (d.precio_min || d.precio_max)) {
+      if (v && d.precio_min && v < d.precio_min) return false;
+      if (v && d.precio_max && v > d.precio_max) return false;
+    } else if (d.precio && v && (v < d.precio * 0.7 || v > d.precio * 1.3)) return false;
     return true;
   }).map(i => ({...i, _precio: precioOp(i)}));
 }
@@ -1350,14 +1361,27 @@ async function vDemanda(id, clienteIni, solicitudIni, tabIni) {
       <label class="f">Origen<select name="origen">${opts(ORIGENES)}</select></label>
       <div class="f">Operación<select name="operacion"><option>Venta</option><option>Alquiler</option></select></div>
       <label class="f">Tipo de inmueble<select name="tipo"><option value="">Cualquiera</option>${opts(TIPOS)}</select></label>
-      <label class="f euro">Precio orientativo<input name="precio" data-num></label>
-      <label class="f">Población<input name="poblacion" placeholder="Cualquier población" list="dl-pob"></label>
-      <label class="f">Zona<input name="zona" placeholder="Cualquier zona"></label>
+    </div>
+    <div class="sec">Datos económicos</div>
+    <div class="form">
+      <div class="f">Tipo de cruce<input type="hidden" name="tipo_cruce"><div class="seg" id="cruce-seg"><button type="button" data-v="precio">Por precio</button><button type="button" data-v="repercusion" title="Precio por m² construido">Por repercusión</button></div></div>
+      <div class="f" style="justify-content:flex-end"><label class="chk"><input type="checkbox" name="importes_manual"> Quiero establecer los importes manualmente</label></div>
+      <label class="f euro" id="precio-lbl"><span>Precio orientativo</span><input name="precio" data-num placeholder="Precio orientativo"></label>
+      <label class="f euro imp-man">Precio mínimo<input name="precio_min" data-num></label>
+      <label class="f euro imp-man">Precio máximo<input name="precio_max" data-num></label>
+    </div>
+    <div class="sec">Localización</div>
+    <label class="chk" style="margin-bottom:10px" title="Pendiente: búsqueda dibujando en el mapa"><input type="checkbox" name="filtrar_mapa"> Filtrar por mapa</label>
+    <div class="form">
+      <label class="f">Provincias<select name="provincia" data-lista="provincias" data-vacio="Cualquier provincia"></select></label>
+      <label class="f">Poblaciones<select name="poblacion" data-lista="poblaciones" data-vacio="Cualquier población"></select></label>
+      <label class="f">Zona<select name="zona" data-lista="zonas" data-vacio="Cualquier zona"></select></label>
+      <label class="f">Subzona<select name="subzona" data-lista="subzonas" data-vacio="Cualquier subzona"></select></label>
     </div>
     <div class="sec">Notas</div>
     <label class="f"><textarea name="notas" rows="3"></textarea></label></div>
     ${nuevo ? '' : `<div class="card-b tabpanel" id="dp-coin" hidden>
-      <p class="muted" style="margin-top:0">Inmuebles disponibles que encajan con la operación, el tipo, la zona y un precio entre el 70 % y el 130 % del orientativo. Marca los que quieras enviar.</p>
+      <p class="muted" style="margin-top:0">Inmuebles disponibles que encajan con la operación, el tipo, la localización y el precio (entre el 70 % y el 130 % del orientativo, o los importes manuales). Marca los que quieras enviar.</p>
       <div id="coin-list"></div><div class="inline" style="margin-top:10px"><button class="btn" id="copiar">Copiar selección</button></div></div>
       <div class="card-b tabpanel" id="dp-comentarios" hidden></div>`}
   </div>
@@ -1366,7 +1390,23 @@ async function vDemanda(id, clienteIni, solicitudIni, tabIni) {
   const form = $('#dp-datos');
   { const l = await cargarLista('fases'), v = d.fase || ''; $('#fase-sel').innerHTML = opts(v && !l.includes(v) ? [...l, v] : l, v); }
   d.notificar_a = d.notificar_a || 'Email del demandante';
+  d.tipo_cruce = d.tipo_cruce || 'precio';
+  for (const sel of $$('select[data-lista]', form)) {
+    const l = await cargarLista(sel.dataset.lista), v = d[sel.name] || '';
+    sel.innerHTML = `<option value="">${esc(sel.dataset.vacio)}</option>` + opts(v && !l.includes(v) ? [...l, v] : l);
+  }
   rellenar(form, d);
+  // Tipo de cruce (botones) e importes manuales
+  const pintarCruce = () => {
+    const v = form.querySelector('[name=tipo_cruce]').value;
+    $$('#cruce-seg button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+    $('#precio-lbl span').textContent = v === 'repercusion' ? 'Precio orientativo (€/m²)' : 'Precio orientativo';
+    const man = form.querySelector('[name=importes_manual]').checked;
+    $$('.imp-man', form).forEach(x => x.style.display = man ? '' : 'none');
+  };
+  $$('#cruce-seg button').forEach(b => b.onclick = () => { form.querySelector('[name=tipo_cruce]').value = b.dataset.v; pintarCruce(); marcar(); });
+  form.querySelector('[name=importes_manual]').addEventListener('change', pintarCruce);
+  pintarCruce();
   activarEstrellas(form, () => marcar());
   if (!d.operacion) form.querySelector('[name=operacion]').value = 'Venta';
   let dirty = false, clienteId = d.cliente_id ?? null, nuevoCli = null;
