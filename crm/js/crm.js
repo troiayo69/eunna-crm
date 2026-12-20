@@ -1343,6 +1343,7 @@ async function vDemanda(id, clienteIni, solicitudIni, tabIni) {
     <div class="card-b tabpanel" id="dp-datos"><div class="form">
       <div class="f" style="justify-content:flex-end"><label class="chk"><input type="checkbox" name="activa"> Activa</label></div>
       <label class="f">Estado<select name="estado">${opts(EST_DEM)}</select></label>
+      <div class="f">Calificación<div data-stars-field="calificacion" data-value="${d.calificacion || 0}" style="padding-top:5px"></div></div>
       <label class="f">Origen<select name="origen">${opts(ORIGENES)}</select></label>
       <div class="f">Operación<select name="operacion"><option>Venta</option><option>Alquiler</option></select></div>
       <label class="f">Tipo de inmueble<select name="tipo"><option value="">Cualquiera</option>${opts(TIPOS)}</select></label>
@@ -1361,6 +1362,7 @@ async function vDemanda(id, clienteIni, solicitudIni, tabIni) {
 
   const form = $('#dp-datos');
   rellenar(form, d);
+  activarEstrellas(form, () => marcar());
   if (!d.operacion) form.querySelector('[name=operacion]').value = 'Venta';
   let dirty = false, clienteId = d.cliente_id ?? null, nuevoCli = null;
   const marcar = () => { dirty = true; $('#savebar').classList.add('dirty'); $('#savemsg').textContent = 'Cambios sin guardar'; resumen(); };
