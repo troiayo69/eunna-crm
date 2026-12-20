@@ -7,6 +7,8 @@ import {
   onAuthStateChanged, signInWithEmailAndPassword, signOut, sendEmailVerification,
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { ref as sref, uploadBytes, deleteObject } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js';
+import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js';
+import { htmlCumple, asuntoCumple, ASUNTO_DEF, TEXTO_DEF, hoyEspana, cumpleHoy } from '../../functions/plantilla.js';
 
 /* ---------- constantes ---------- */
 const TIPOS = ['Piso', 'Ático', 'Bajo', 'Dúplex', 'Estudio', 'Casa / Chalet', 'Adosado', 'Local comercial', 'Oficina', 'Nave', 'Plaza de garaje', 'Trastero', 'Terreno', 'Edificio'];
@@ -259,6 +261,7 @@ const rutas = [
   [/^#\/inmueble\/nuevo$/, () => vInmueble(null)],
   [/^#\/inmueble\/(\d+)(?:\/(\w+))?$/, m => vInmueble(+m[1], m[2])],
   [/^#\/clientes$/, vClientes],
+  [/^#\/clientes\/campana$/, vCampana],
   [/^#\/cliente\/nuevo$/, () => vCliente(null)],
   [/^#\/cliente\/(\d+)(?:\/(\w+))?$/, m => vCliente(+m[1], m[2])],
   [/^#\/demandas$/, vDemandas],
@@ -883,7 +886,8 @@ async function vClientes() {
   app.innerHTML = `
   <div class="pagehead"><h1>${ico('users')} Clientes</h1><span class="sub" id="cli-count"></span><span class="sp"></span>
     <a class="btn pri" href="#/cliente/nuevo">${ico('plus')} Nuevo</a></div>
-  <div class="card"><div class="toolbar">
+  ${tabsClientes('lista')}
+  <div class="card" style="border-top-left-radius:0"><div class="toolbar">
     <input id="f-q" placeholder="Nombre o teléfono (escribe al menos 2 letras)…" style="width:320px" value="${esc(filtrosCli.q)}">
     <select id="f-tipo"><option value="">Todos</option><option value="prop">Propietarios</option><option value="dem">Demandantes</option></select>
     <span class="sp"></span><span class="muted">Muestra los 100 primeros (busca para ver otros)</span>
@@ -925,6 +929,127 @@ async function vClientes() {
   await mostrar(q.length >= 2 ? await buscarClientes(q) : ultimos);
 }
 
+/* ======================================================================
+   CAMPAÑA (felicitación de cumpleaños por correo, se envía sola a las 8:00)
+   ====================================================================== */
+const tabsClientes = on => `<div class="tabs" style="margin-top:0">
+  <button class="${on === 'lista' ? 'on' : ''}" onclick="location.hash='#/clientes'">${ico('users')} Clientes</button>
+  <button class="${on === 'campana' ? 'on' : ''}" onclick="location.hash='#/clientes/campana'">${ico('mail')} Campaña</button></div>`;
+const IMG_CUMPLE_DEF = new URL('../img/campana/cumpleanos.jpg', location.href).href;
+const LOGO_CORREO = new URL('../img/campana/logo.png', location.href).href;
+// Próximo cumpleaños (fecha "AAAA-MM-DD") a partir de hoy, en días.
+function diasHastaCumple(fechaNac, hoy) {
+  if (!/^\d{4}-\d{2}-\d{2}/.test(fechaNac || '')) return null;
+  const h = new Date(hoy + 'T12:00:00');
+  for (let i = 0; i < 367; i++) {
+    const d = new Date(h.getTime() + i * 864e5), p = n => String(n).padStart(2, '0');
+    if (cumpleHoy(fechaNac, `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`)) return i;
+  }
+  return null;
+}
+async function vCampana() {
+  const cfg = (await getDoc(docRef('config', 'campana_cumple'))).data() || {};
+  if (cfg.activa === undefined) cfg.activa = 1;
+  const pie = (await getDoc(docRef('config', 'general'))).data() || {};
+  const hoy = hoyEspana(), anio = hoy.slice(0, 4);
+  let clientes = [];
+  try { clientes = await leer('clientes', where('fecha_nacimiento', '>', '')); } catch (e) { console.warn(e); }
+  const proximos = clientes.map(c => ({...c, dias: diasHastaCumple(c.fecha_nacimiento, hoy)}))
+    .filter(c => c.dias !== null && c.dias <= 30).sort((a, b) => a.dias - b.dias);
+  let envios = [];
+  try { envios = await leer('campana_envios', orderBy('fecha', 'desc'), limit(15)); } catch (e) {}
+  const estadoCli = c => c.sin_felicitacion == 1 ? '<span class="badge grey">No quiere</span>'
+    : !/@/.test(c.email || '') ? '<span class="badge warn">Sin email</span>'
+    : c.cumple_enviado === anio && c.dias === 0 ? '<span class="badge ok">Enviada ✓</span>'
+    : c.dias === 0 ? '<span class="badge org">Hoy a las 8:00</span>' : '<span class="badge">Pendiente</span>';
+  app.innerHTML = `
+  <div class="pagehead"><h1>${ico('users')} Clientes</h1><span class="sub">Campañas por correo</span><span class="sp"></span>
+    <button class="btn pri" id="save">${ico('save')} Guardar</button></div>
+  ${tabsClientes('campana')}
+  <div class="card card-b" id="camp" style="border-top-left-radius:0">
+    <div class="sec" style="margin-top:4px">🎂 Cumpleaños</div>
+    <p class="muted" style="margin:-4px 0 14px">Cada día a las <b>8:00</b> (hora de España) se envía este correo a los clientes que cumplen años y tienen email. La fecha de nacimiento se pone en la ficha de cada cliente.</p>
+    <label class="chk" style="margin-bottom:14px"><input type="checkbox" name="activa"> Envío automático activado</label>
+    <div style="display:grid;grid-template-columns:minmax(260px,1fr) minmax(300px,1.2fr);gap:22px;align-items:start">
+      <div>
+        <div class="form" style="grid-template-columns:1fr">
+          <label class="f">Asunto<input name="asunto" placeholder="${esc(ASUNTO_DEF)}"></label>
+          <label class="f">Mensaje <span class="muted" style="font-weight:400">({nombre} pone el nombre del cliente)</span><textarea name="texto" rows="3" placeholder="${esc(TEXTO_DEF)}"></textarea></label>
+          <div class="f" style="display:flex;flex-direction:column;gap:8px;font-size:12.5px;font-weight:600">Imagen
+            <div class="imgpick"><img id="c-img" src="${cfg.imagen ? fotoUrl(cfg.imagen) : IMG_CUMPLE_DEF}" alt="" style="width:220px;height:auto;border-radius:6px">
+              <span><button class="btn" id="c-up">${ico('upload')} Cambiar imagen</button> ${cfg.imagen ? `<button class="btn ghost" id="c-def">${ico('reset')} Volver a la de por defecto</button>` : ''}</span></div></div>
+        </div>
+        <div class="sec">Prueba</div>
+        <div class="inline" style="gap:8px;flex-wrap:wrap"><input id="c-para" type="email" placeholder="Correo para la prueba" value="${esc(cfg.prueba_email || auth.currentUser?.email || '')}" style="flex:1;min-width:200px">
+          <button class="btn pri" id="c-prueba">${ico('mail')} Prueba</button></div>
+        <p class="muted" style="font-size:12px">Guarda los cambios y envía ahora el correo a esa dirección, con el nombre de ejemplo.</p>
+        <div class="sec">Envío (servidor de correo)</div>
+        <div class="form" style="grid-template-columns:1fr 110px">
+          <label class="f">Servidor SMTP<input name="smtp_host" placeholder="p. ej. smtp.gmail.com"></label>
+          <label class="f">Puerto<input name="smtp_puerto" placeholder="465"></label>
+          <label class="f">Usuario (cuenta de correo)<input name="smtp_usuario" placeholder="info@e-unna.com"></label><span></span>
+          <label class="f">Nombre del remitente<input name="remitente_nombre" placeholder="E-UNNA"></label><span></span>
+        </div>
+        <p class="muted" style="font-size:12px">La contraseña no se guarda aquí: va guardada aparte en Firebase, por seguridad.</p>
+      </div>
+      <div><div class="muted" style="font-size:12px;margin-bottom:6px">Vista previa · <span id="c-asunto"></span></div>
+        <iframe id="c-prev" style="width:100%;height:760px;border:1px solid var(--line);border-radius:8px;background:#fff"></iframe></div>
+    </div>
+    <div class="sec">Próximos cumpleaños (30 días)</div>
+    ${proximos.length ? `<table class="tbl"><thead><tr><th>Cliente</th><th>Fecha</th><th>Email</th><th>Estado</th></tr></thead><tbody>
+      ${proximos.map(c => `<tr data-go="#/cliente/${c.id}"><td>${esc(c.nombre)}</td><td>${c.dias === 0 ? '<b>Hoy</b>' : c.dias === 1 ? 'Mañana' : `en ${c.dias} días`} · ${fechaTxt(c.fecha_nacimiento, false).slice(0, -5)}</td><td>${esc(c.email || '')}</td><td>${estadoCli(c)}</td></tr>`).join('')}
+      </tbody></table>` : `<div class="empty">Ningún cliente cumple años en los próximos 30 días${clientes.length ? '' : ' (aún no hay clientes con fecha de nacimiento)'}</div>`}
+    <div class="sec">Últimos envíos</div>
+    ${envios.length ? `<table class="tbl"><thead><tr><th>Fecha</th><th>Para</th><th>Tipo</th><th>Estado</th></tr></thead><tbody>
+      ${envios.map(e => `<tr><td>${fechaTxt(e.fecha)}</td><td>${esc(e.nombre || '')} &lt;${esc(e.email || '')}&gt;</td><td>${esc(e.tipo || '')}</td><td>${e.estado === 'Enviado' ? '<span class="badge ok">Enviado</span>' : `<span class="badge bad" title="${esc(e.error || '')}">Error</span>`}</td></tr>`).join('')}
+      </tbody></table>` : '<div class="empty">Todavía no se ha enviado ninguno</div>'}
+    <input type="file" id="c-file" accept="image/*" hidden>
+  </div>`;
+  const box = $('#camp');
+  rellenar(box, cfg);
+  enlazarFilas(box);
+  let dirty = false;
+  const prev = () => {
+    const d = recoger(box), nombre = 'ENCARNACION TORRES MARTÍ';
+    $('#c-asunto').textContent = 'Asunto: ' + asuntoCumple(d.asunto, nombre);
+    $('#c-prev').srcdoc = htmlCumple({nombre, texto: d.texto, logoSrc: LOGO_CORREO, imagenSrc: cfg.imagen ? fotoUrl(cfg.imagen) : IMG_CUMPLE_DEF, telefono: pie.telefono, email: pie.email});
+  };
+  prev();
+  box.addEventListener('input', e => { if (e.target.name) { dirty = true; prev(); } });
+  box.addEventListener('change', e => { if (e.target.name) dirty = true; });
+  saliendo = () => dirty;
+  const guardar = async () => {
+    const d = recoger(box);
+    await setDoc(docRef('config', 'campana_cumple'), {...d, imagen: cfg.imagen || '', prueba_email: $('#c-para').value.trim(), modificado: ahora()}, {merge: true});
+    dirty = false;
+  };
+  $('#save').onclick = async () => { try { await guardar(); toast('Campaña guardada ✓'); } catch (e) { toast(e.message, 1); } };
+  const file = $('#c-file');
+  $('#c-up').onclick = () => file.click();
+  if ($('#c-def')) $('#c-def').onclick = async () => { cfg.imagen = ''; await guardar(); toast('Imagen por defecto'); vCampana().then(() => pintarIconos(app)); };
+  file.onchange = async () => {
+    const f = file.files[0]; file.value = ''; if (!f) return;
+    const nombre = 'campana_' + Date.now().toString(36) + '_' + f.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+    try { await uploadBytes(sref(storage, 'fotos/' + nombre), f, {contentType: f.type}); }
+    catch (e) { return toast(`No se pudo subir la imagen: ${errorStorage(e)}`, 1); }
+    cfg.imagen = nombre; await guardar(); toast('Imagen cambiada ✓');
+    vCampana().then(() => pintarIconos(app));
+  };
+  $('#c-prueba').onclick = async e => {
+    const para = $('#c-para').value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(para)) return toast('Escribe un correo válido para la prueba', 1);
+    const b = e.currentTarget; b.disabled = true; b.lastChild.textContent = ' Enviando…';
+    try {
+      await guardar();
+      await httpsCallable(getFunctions(undefined, 'us-central1'), 'pruebaCumple')({para});
+      toast('Prueba enviada a ' + para + ' ✓');
+    } catch (err) {
+      const m = err.code === 'functions/not-found' || err.message === 'internal' ? 'el envío aún no está activado en Firebase' : err.message;
+      toast('No se pudo enviar: ' + m, 1);
+    } finally { b.disabled = false; b.lastChild.textContent = ' Prueba'; }
+  };
+}
+
 async function vCliente(id, tabIni) {
   const nuevo = !id;
   const c = nuevo ? {grupo: 'Comprador', es_demandante: 1, calificacion: 1} : await leerUno('clientes', id);
@@ -963,6 +1088,8 @@ async function vCliente(id, tabIni) {
       <label class="f">Campaña / origen<select name="origen">${opts(ORIGENES)}</select></label>
       <label class="f">Idioma<select name="idioma">${opts(IDIOMAS)}</select></label>
       <label class="f">Próximo seguimiento<input name="proximo_seguimiento" type="date"></label>
+      <label class="f">Fecha de nacimiento<input name="fecha_nacimiento" type="date"></label>
+      <div style="display:flex;align-items:flex-end;padding-bottom:8px"><label class="chk"><input type="checkbox" name="sin_felicitacion"> No enviarle felicitación</label></div>
       <div class="c4 inline"><b style="font-size:12.5px">Tipo:</b>
         <label class="chk"><input type="checkbox" name="es_propietario"> Propietario</label>
         <label class="chk"><input type="checkbox" name="es_demandante"> Demandante</label></div>
