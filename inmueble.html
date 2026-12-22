@@ -23,7 +23,7 @@ import { cargarConfig, cabecera, pie, CFG, $, $$, qs, esc, eur, num, foto, inmue
   if (!i) { $('#main').innerHTML = '<div class="noresults">Este inmueble ya no está disponible. <a href="index.html" style="color:var(--orange)">Ver otros inmuebles</a></div>'; return; }
   document.title = (i.titulo || i.tipo + ' en ' + (i.poblacion || '')) + ' - Ref. ' + i.ref + ' - E-UNNA';
   const fotos = i.fotos || [];
-  const feats = [[i.m2_construidos && num(i.m2_construidos) + ' m²', 'Construidos'], [i.m2_utiles && num(i.m2_utiles) + ' m²', 'Útiles'], [i.habitaciones, 'Habitaciones'], [i.banos, 'Baños'], [i.planta, 'Planta'], [i.anio, 'Año'], [i.cert_energetica, 'Cert. energético']].filter(x => x[0] !== null && x[0] !== undefined && x[0] !== '' && x[0] !== 0);
+  const feats = [[i.tipo === 'Plaza de garaje' && String(i.num_plaza ?? '').trim(), 'Nº de plaza'], [i.m2_construidos && num(i.m2_construidos) + ' m²', 'Construidos'], [i.m2_utiles && num(i.m2_utiles) + ' m²', 'Útiles'], [i.habitaciones, 'Habitaciones'], [i.banos, 'Baños'], [i.planta, 'Planta'], [i.anio, 'Año'], [i.cert_energetica, 'Cert. energético']].filter(x => x[0] !== false && x[0] !== null && x[0] !== undefined && x[0] !== '' && x[0] !== 0);
   const extras = [['ascensor', 'Ascensor'], ['garaje', 'Garaje'], ['trastero', 'Trastero'], ['terraza', 'Terraza'], ['piscina', 'Piscina'], ['aire', 'Aire acondicionado'], ['balcon', 'Balcón']].filter(([k]) => i[k] === 1);
   const tel = (CFG.telefono || '').replace(/\s/g, '');
   $('#main').innerHTML = `
