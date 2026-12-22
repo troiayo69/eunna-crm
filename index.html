@@ -16,15 +16,14 @@
 
 <section class="hero" id="hero">
   <div class="in"><div class="sub" id="hero-sub"></div><h1 id="hero-tit"></h1></div>
-  <div class="searchbar-box" id="sb"></div>
 </section>
 <section class="section"><div class="wrap">
-  <h2 class="h-sec">Destacados en venta</h2>
-  <div class="cards" id="dest"></div>
+  <h2 class="h-sec" id="dest-tit">Destacados en venta</h2>
+  <div class="cards cuatro" id="dest"></div>
 </div></section>
 <div id="site-footer"></div>
 <script type="module">
-import { cargarConfig, cabecera, pie, CFG, $, foto, buscadorHorizontal, buscar, tarjeta, activarCarruseles } from './js/web.js';
+import { cargarConfig, cabecera, pie, CFG, $, foto, anuncios, tarjeta, activarCarruseles } from './js/web.js';
 (async () => {
   await cargarConfig(); cabecera('inicio'); pie();
   const hero = $('#hero');
@@ -32,12 +31,9 @@ import { cargarConfig, cabecera, pie, CFG, $, foto, buscadorHorizontal, buscar, 
   if (CFG.hero_imagen) { const u = foto(CFG.hero_imagen), im = new Image(); im.onload = () => { hero.style.backgroundImage = `url('${u}')`; }; im.src = u; }
   $('#hero-tit').textContent = CFG.hero_titulo || '';
   $('#hero-sub').textContent = CFG.hero_subtitulo || '';
-  await buscadorHorizontal($('#sb'));
-  // el buscador va pegado abajo de la portada
-  const form = $('#sb form'); hero.appendChild(form); $('#sb').remove();
-  let lista = (await buscar(new URLSearchParams('op=venta&portada=1'))).slice(0, 3);
-  if (!lista.length) lista = (await buscar(new URLSearchParams('op=venta'))).slice(0, 3);
-  $('#dest').innerHTML = lista.map(i => tarjeta(i)).join('') || '<div class="noresults">Próximamente nuevos inmuebles</div>';
+  const lista = await anuncios();
+  $('#dest').innerHTML = lista.map(i => tarjeta(i, i.en_venta ? 'venta' : i.en_alquiler ? 'alquiler' : 'traspaso')).join('') || '<div class="noresults">Próximamente nuevos inmuebles</div>';
+  if (lista.some(i => !i.en_venta)) $('#dest-tit').textContent = 'Destacados';
   activarCarruseles($('#dest'));
 })();
 </script>

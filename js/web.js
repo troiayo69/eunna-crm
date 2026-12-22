@@ -29,7 +29,6 @@ const SVG = {
   bed: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 7h2v7h8V9h7a3 3 0 0 1 3 3v6h-2v-2H4v2H2zM7 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>',
   bath: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 12V5a2 2 0 0 1 4 0h-2v7h16v2a6 6 0 0 1-4 5.66V21h-2v-1H8v1H6v-1.34A6 6 0 0 1 2 14v-2z"/></svg>',
   star: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2l3 7h7l-5.5 4.5 2 7.5L12 17l-6.5 4 2-7.5L2 9h7z"/></svg>',
-  search: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="3"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.5-4.5"/></svg>',
 };
 
 export function logoHTML(cls = '') {
@@ -48,12 +47,12 @@ export async function cargarConfig() {
 }
 
 export function cabecera(activo) {
-  const items = [['index.html', 'Inicio', 'inicio'], ['quienes.html', 'Quiénes somos', 'quienes'], ['venta.html', 'Venta', 'venta'], ['servicios.html', 'Servicios', 'servicios'], ['contacto.html', 'Contacto', 'contacto']];
+  const items = [['index.html', 'Inicio', 'inicio'], ['quienes.html', 'Quiénes somos', 'quienes'], ['servicios.html', 'Servicios', 'servicios'], ['contacto.html', 'Contacto', 'contacto']];
   const tel = CFG.telefono || '';
   $('#site-header').outerHTML = `<header class="site-header"><div class="wrap">
     ${logoHTML()}
     <div class="hdr-right">
-      <div class="hdr-top"><a href="tel:${tel.replace(/\s/g, '')}">${esc(tel)}</a><span class="lang">ES ▾</span><button class="burger" onclick="document.querySelector('.nav').classList.toggle('open')">☰</button></div>
+      <div class="hdr-top"><a href="tel:${tel.replace(/\s/g, '')}">${esc(tel)}</a><button class="burger" onclick="document.querySelector('.nav').classList.toggle('open')">☰</button></div>
       <nav class="nav">${items.map(([h, t, k]) => `<a href="${h}" class="${k === activo ? 'on' : ''}">${t}</a>`).join('')}</nav>
     </div></div></header>`;
 }
@@ -71,67 +70,22 @@ export function pie() {
 }
 
 /* ---- inmuebles publicados (se carga una vez por página) ---- */
+// El CRM no deja publicar más de 4 inmuebles; este tope es solo una segunda barrera.
+const MAX_ANUNCIOS = 4;
 let CACHE = null;
-async function publicados() {
+export async function anuncios() {
   if (!CACHE) {
-    let fb = [];
-    try { fb = (await getDocs(collection(db, 'web_inmuebles'))).docs.map(d => d.data()); } catch (e) {}
-    // Pisos reales destacados guardados en el propio GitHub (destacados.json), con fotos
-    // enlazadas, mientras no se migran los inmuebles reales a Firebase. Si un ref ya está
-    // en Firebase, manda el de Firebase.
-    let fijos = [];
-    try { fijos = await (await fetch('destacados.json', {cache: 'no-cache'})).json(); } catch (e) {}
-    const refs = new Set(fb.map(i => String(i.ref)));
-    CACHE = [...fb, ...fijos.filter(i => !refs.has(String(i.ref))).map(i => ({...i, _fijo: 1}))];
+    try { CACHE = (await getDocs(collection(db, 'web_inmuebles'))).docs.map(d => d.data()); } catch (e) { return []; }
+    CACHE = CACHE.sort((a, b) => (Number(b.ref) || 0) - (Number(a.ref) || 0)).slice(0, MAX_ANUNCIOS);
     // Fotos guardadas en el propio GitHub (img/inmuebles) por referencia, mientras no haya Firebase Storage.
     const FOTOS_REPO = {'001': ['/img/inmuebles/001.png']};
     CACHE.forEach(i => { const r = FOTOS_REPO[String(i.ref ?? '').trim()]; if (r && !(i.fotos || []).length) i.fotos = r.slice(); });
-    // SOLO PARA PRUEBAS: los inmuebles sin fotos (los ficticios) toman fotos de muestra de los destacados.
-    const muestras = fijos.filter(i => (i.fotos || []).length);
-    let k = 0;
-    if (muestras.length) CACHE.forEach(i => { if (!(i.fotos || []).length) i.fotos = muestras[k++ % muestras.length].fotos.slice(0, 6); });
   }
   return CACHE;
 }
 
-export async function filtros() {
-  const l = await publicados();
-  const uniq = k => [...new Set(l.map(i => i[k]).filter(Boolean))].sort();
-  return { tipos: uniq('tipo'), poblaciones: uniq('poblacion') };
-}
-
-export async function buscar(params) {
-  const op = params.get('op') || 'venta';
-  const campo = {venta: 'precio_venta', alquiler: 'precio_alquiler', traspaso: 'precio_traspaso'}[op] || 'precio_venta';
-  const flag = {venta: 'en_venta', alquiler: 'en_alquiler', traspaso: 'en_traspaso'}[op] || 'en_venta';
-  let l = (await publicados()).filter(i => i[flag] === 1);
-
-  if (params.get('ref')) l = l.filter(i => String(i.ref) === params.get('ref').trim());
-  if (params.get('tipo')) l = l.filter(i => i.tipo === params.get('tipo'));
-  if (params.get('poblacion')) l = l.filter(i => i.poblacion === params.get('poblacion'));
-  if (params.get('zona')) l = l.filter(i => i.zona === params.get('zona'));
-  if (params.get('hab')) l = l.filter(i => (i.habitaciones || 0) >= Number(params.get('hab')));
-  if (params.get('banos')) l = l.filter(i => (i.banos || 0) >= Number(params.get('banos')));
-  for (const c of ['ascensor', 'garaje', 'terraza', 'piscina', 'aire', 'trastero']) {
-    if (params.get(c) === '1') l = l.filter(i => i[c] === 1);
-  }
-  if (params.get('min')) l = l.filter(i => (i[campo] || 0) >= Number(params.get('min')));
-  if (params.get('max')) l = l.filter(i => (i[campo] || 0) <= Number(params.get('max')));
-  // Portada: casilla "Salir en portada". Los inmuebles guardados antes de existir siguen usando "Destacado".
-  if (params.get('portada') === '1') l = l.filter(i => (i.portada ?? i.destacado) === 1);
-
-  const precio = i => i[campo] || 0;
-  const orden = params.get('orden');
-  if (orden === 'precio_asc') l.sort((a, b) => precio(a) - precio(b));
-  else if (orden === 'precio_desc') l.sort((a, b) => precio(b) - precio(a));
-  else if (orden === 'm2') l.sort((a, b) => (b.m2_construidos || 0) - (a.m2_construidos || 0));
-  // Por defecto, primero los inmuebles del CRM y después los fijos de destacados.json.
-  else l.sort((a, b) => (a._fijo || 0) - (b._fijo || 0) || (b.ref || 0) - (a.ref || 0));
-  return l;
-}
-
 export async function inmueblePorRef(ref) {
-  return (await publicados()).find(i => String(i.ref) === String(ref)) || null;
+  return (await anuncios()).find(i => String(i.ref) === String(ref)) || null;
 }
 
 /* ---- tarjeta de inmueble ---- */
@@ -173,24 +127,6 @@ export function activarCarruseles(root = document) {
     card.dataset.k = k;
     $('img', card).src = foto(fotos[k]);
   });
-}
-
-/* ---- buscador horizontal (portada) ---- */
-export async function buscadorHorizontal(contenedor) {
-  const f = await filtros();
-  contenedor.innerHTML = `<form class="searchbar" action="venta.html">
-    <div class="fld ref"><label>Ref</label><input name="ref" placeholder="Ref."></div>
-    <div class="fld"><label>Busco</label><select name="op"><option value="venta">Compra</option><option value="alquiler">Alquiler</option><option value="traspaso">Traspaso</option></select></div>
-    <div class="fld"><label>Tipo</label><select name="tipo"><option value="">Elija tipos</option>${f.tipos.map(t => `<option>${esc(t)}</option>`).join('')}</select></div>
-    <div class="fld"><label>En</label><select name="poblacion"><option value="">Elija ubicaciones</option>${f.poblaciones.map(t => `<option>${esc(t)}</option>`).join('')}</select></div>
-    <div class="fld"><label>Habitaciones</label><select name="hab"><option value="">Elegir habitaciones</option>${[1, 2, 3, 4, 5].map(n => `<option value="${n}">${n}${n === 5 ? ' o más' : '+'}</option>`).join('')}</select></div>
-    <div class="fld"><label>Precio</label><div class="precio"><input name="min" placeholder="Desde €" inputmode="numeric"><input name="max" placeholder="Hasta €" inputmode="numeric"></div></div>
-    <button class="go" title="Buscar">${SVG.search}</button></form>`;
-  limpiarVacios($('form', contenedor));
-}
-
-export function limpiarVacios(form) {
-  form.addEventListener('submit', () => $$('[name]', form).forEach(el => { if (!el.value) el.disabled = true; }));
 }
 
 /* ---- formulario de contacto -> Firestore (colección solicitudes) ---- */

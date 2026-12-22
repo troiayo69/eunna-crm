@@ -17,18 +17,17 @@
 <script type="module">
 import { cargarConfig, cabecera, pie, CFG, $, $$, qs, esc, eur, num, foto, inmueblePorRef, formHTML, formContacto, etiquetaWeb } from './js/web.js';
 (async () => {
-  await cargarConfig(); cabecera('venta'); pie();
+  await cargarConfig(); cabecera(''); pie();
   const ref = qs.get('ref');
   const i = ref ? await inmueblePorRef(ref) : null;
-  if (!i) { $('#main').innerHTML = '<div class="noresults">Este inmueble ya no está disponible. <a href="venta.html" style="color:var(--orange)">Ver otros inmuebles</a></div>'; return; }
+  if (!i) { $('#main').innerHTML = '<div class="noresults">Este inmueble ya no está disponible. <a href="index.html" style="color:var(--orange)">Ver otros inmuebles</a></div>'; return; }
   document.title = (i.titulo || i.tipo + ' en ' + (i.poblacion || '')) + ' - Ref. ' + i.ref + ' - E-UNNA';
-  const op = i.en_venta ? 'venta' : i.en_alquiler ? 'alquiler' : 'traspaso';
   const fotos = i.fotos || [];
   const feats = [[i.m2_construidos && num(i.m2_construidos) + ' m²', 'Construidos'], [i.m2_utiles && num(i.m2_utiles) + ' m²', 'Útiles'], [i.habitaciones, 'Habitaciones'], [i.banos, 'Baños'], [i.planta, 'Planta'], [i.anio, 'Año'], [i.cert_energetica, 'Cert. energético']].filter(x => x[0] !== null && x[0] !== undefined && x[0] !== '' && x[0] !== 0);
   const extras = [['ascensor', 'Ascensor'], ['garaje', 'Garaje'], ['trastero', 'Trastero'], ['terraza', 'Terraza'], ['piscina', 'Piscina'], ['aire', 'Aire acondicionado'], ['balcon', 'Balcón']].filter(([k]) => i[k] === 1);
   const tel = (CFG.telefono || '').replace(/\s/g, '');
   $('#main').innerHTML = `
-    <div class="crumb"><a href="index.html">Inicio</a> › <a href="venta.html?op=${op}">${op === 'venta' ? 'Venta' : op === 'alquiler' ? 'Alquiler' : 'Traspaso'}</a> › Ref. ${i.ref}</div>
+    <div class="crumb"><a href="index.html">Inicio</a> › Ref. ${i.ref}</div>
     <div class="ficha"><div>
       <h1>${esc(i.titulo || (i.tipo + ' en ' + (i.poblacion || '')))}</h1>
       <div class="meta"><span>Ref. ${i.ref}</span><span>${esc(i.tipo || '')}</span><span>${esc([i.zona, i.poblacion].filter(Boolean).join(', '))}</span>${i.exclusiva ? '<span style="color:var(--orange);font-weight:700">EXCLUSIVA</span>' : ''}</div>

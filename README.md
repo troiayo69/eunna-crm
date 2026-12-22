@@ -35,7 +35,7 @@ No subas nunca: `datos/`, los `.xlsx`, los `.txt`, `serviceAccount.json` ni los 
 
 ## Web pública
 
-Ya está en la raíz de esta carpeta: `index.html`, `venta.html`, `inmueble.html`, `contacto.html`, `quienes.html`, `servicios.html`, `legal.html`, con `js/web.js` y `css/web.css`. Lee de `web_inmuebles` y `web/config`, y envía los formularios a `solicitudes`.
+Ya está en la raíz de esta carpeta: `index.html`, `inmueble.html`, `contacto.html`, `quienes.html`, `servicios.html`, `legal.html`, con `js/web.js` y `css/web.css`. Lee de `web_inmuebles` y `web/config`, y envía los formularios a `solicitudes`.
 
 Para verla en local, sirve la carpeta con un servidor estático, por ejemplo `python -m http.server` dentro de `firebase/`, y abre http://localhost:8000. No funciona abriendo el HTML directamente (`file://`), porque los módulos de Firebase necesitan http.
 
