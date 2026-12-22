@@ -106,7 +106,7 @@ export function tarjeta(i, op = 'venta') {
   }
   return `<a class="pcard" href="inmueble.html?ref=${i.ref}" data-fotos='${esc(JSON.stringify(fotos))}' data-k="0">
     <div class="img">${fotos.length ? `<img src="${foto(fotos[0])}" alt="${esc(i.titulo || '')}" loading="lazy">` : '<div class="noimg">Fotografías próximamente</div>'}
-      ${i.exclusiva || i.destacado ? `<div class="corner" title="${i.exclusiva ? 'Exclusiva' : 'Destacado'}">${SVG.star}</div>` : ''}
+      ${i.exclusiva ? `<div class="corner" title="Exclusiva">${SVG.star}</div>` : ''}
       ${etiquetaWeb(i)}
       ${fotos.length > 1 ? '<button class="arr l" data-d="-1">‹</button><button class="arr r" data-d="1">›</button>' : ''}
       <div class="strip"><span>Ref. ${i.ref}</span>${i.m2_construidos ? `<span>${SVG.m2}${num(i.m2_construidos)} m²</span>` : ''}${i.habitaciones ? `<span>${SVG.bed}${i.habitaciones}</span>` : ''}${i.banos ? `<span>${SVG.bath}${i.banos}</span>` : ''}</div></div>
