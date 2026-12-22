@@ -665,6 +665,7 @@ async function vInmueble(id, tabIni) {
       ${f.txt('ref', 'Referencia', '')}
       ${f.sel('estado', 'Estado', ESTADOS)}
       ${f.sel('tipo', 'Tipo', TIPOS)}
+      <label class="f" id="plaza-box" hidden>Número de plaza<input name="num_plaza" autocomplete="off"></label>
       <div class="c4 inline"><small class="muted">Si no está en venta, no aparece en la web ni en las búsquedas de demandas.</small></div>
       <div class="opbox" data-op="en_venta"><label class="chk" style="margin-bottom:8px"><input type="checkbox" name="en_venta"> <b>Venta</b></label><label class="f euro">Precio venta<input name="precio_venta" data-num></label></div>
       ${f.eur('gastos_comunidad', 'Gastos de comunidad / mes')}
@@ -777,6 +778,9 @@ async function vInmueble(id, tabIni) {
   saliendo = () => dirty;
   const opbox = () => $$('[data-op]', app).forEach(b => b.classList.toggle('on', $(`[name=${b.dataset.op}]`, app).checked));
   opbox();
+  // el número de plaza solo se pide cuando el tipo es plaza de garaje
+  const plaza = () => { $('#plaza-box').hidden = $('[name=tipo]', app).value !== 'Plaza de garaje'; };
+  plaza(); $('[name=tipo]', app).addEventListener('change', plaza);
   const maps = () => { const d = recoger(app); $('#maps').href = 'https://www.google.com/maps/search/' + encodeURIComponent([[d.direccion, d.numero].filter(Boolean).join(' '), d.cp, d.poblacion, d.provincia].filter(Boolean).join(', ')); };
   maps(); app.addEventListener('input', maps);
 
