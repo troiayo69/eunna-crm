@@ -21,9 +21,14 @@
   <h2 class="h-sec" id="dest-tit">Destacados en venta</h2>
   <div class="cards cuatro" id="dest"></div>
 </div></section>
+<section class="section resenas" id="resenas" hidden><div class="wrap">
+  <h2>Reseñas</h2>
+  <div class="res-lista" id="res-lista"></div>
+  <a class="res-mas" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=EUNNA%20Avinguda%20del%20Port%20211%20Val%C3%A8ncia">Ver todas las reseñas en Google</a>
+</div></section>
 <div id="site-footer"></div>
 <script type="module">
-import { cargarConfig, cabecera, pie, CFG, $, foto, anuncios, tarjeta, activarCarruseles } from './js/web.js';
+import { cargarConfig, cabecera, pie, CFG, $, foto, anuncios, tarjeta, activarCarruseles, pintarResenas } from './js/web.js';
 (async () => {
   await cargarConfig(); cabecera('inicio'); pie();
   const hero = $('#hero');
@@ -35,6 +40,7 @@ import { cargarConfig, cabecera, pie, CFG, $, foto, anuncios, tarjeta, activarCa
   $('#dest').innerHTML = lista.map(i => tarjeta(i, i.en_venta ? 'venta' : i.en_alquiler ? 'alquiler' : 'traspaso')).join('') || '<div class="noresults">Próximamente nuevos inmuebles</div>';
   if (lista.some(i => !i.en_venta)) $('#dest-tit').textContent = 'Destacados';
   activarCarruseles($('#dest'));
+  pintarResenas($('#resenas'));
 })();
 </script>
 </body>
