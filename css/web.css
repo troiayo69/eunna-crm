@@ -126,16 +126,7 @@ img{max-width:100%}
 .member .ph .logo{transform:scale(.62)}
 .member h4{font-family:"Roboto Condensed",Arial,sans-serif;font-size:19px;color:#222;margin:0 0 4px}
 .member div{font-size:14px;color:#444;line-height:1.5}
-.servicios{background:#fbf6ea url("../img/servicios/fondo.jpg") center top/cover no-repeat;padding:64px 0 72px;text-align:center}
-.servicios h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;font-size:46px;line-height:1.1;letter-spacing:.5px;color:#262626;text-transform:uppercase;margin:0 15px 12px}
-.servicios .adorno{height:38px;max-width:560px;margin:0 auto 34px;background:url("../img/servicios/adorno.png") center/contain no-repeat;mix-blend-mode:multiply}
-.servs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;width:89.6%;margin:0 auto}
-.serv{background:#fdfdf8;border:2px solid #d9b88f;border-radius:18px;box-shadow:0 5px 12px rgba(120,85,40,.18);padding:24px 22px 28px}
-.serv img{display:block;width:266px;max-width:100%;height:auto;margin:0 auto 18px}
-.serv h3{font-family:"Roboto Condensed",Arial,sans-serif;font-weight:700;font-size:25px;line-height:1.2;color:#111;text-transform:uppercase;min-height:2.4em;display:flex;align-items:center;justify-content:center;margin:0 0 10px}
-.serv p{margin:0;font-size:17px;line-height:1.4;color:#222}
-@media(max-width:1100px){.servicios{background-image:none;padding:44px 0 50px}.servicios h2{font-size:34px}.servs{grid-template-columns:1fr 1fr}}
-@media(max-width:600px){.servicios h2{font-size:28px}.servicios .adorno{margin:0 15px 24px}.servs{grid-template-columns:1fr}.serv h3{min-height:0}}
+.servicios{display:block;width:100%;max-width:1344px;height:auto;margin:0 auto}
 .cform{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px 30px;padding-bottom:60px}
 .cform h3{font-family:"Roboto Condensed",Arial,sans-serif;font-weight:400;font-size:24px;color:#222;margin:0}
 .cform .c1{grid-column:1}.cform .c23{grid-column:2/4}.cform .all{grid-column:1/-1}
