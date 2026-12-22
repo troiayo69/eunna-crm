@@ -129,6 +129,24 @@ export function activarCarruseles(root = document) {
   });
 }
 
+/* ---- reseñas de Google (resenas.json: nombre, estrellas, texto) ---- */
+// Copiadas tal cual del perfil de Google de la agencia. Sin reseñas, el apartado no se ve.
+export async function pintarResenas(sec) {
+  let l = [];
+  try { l = await (await fetch('resenas.json', {cache: 'no-cache'})).json(); } catch (e) {}
+  if (!l.length) return;
+  $('#res-lista', sec).innerHTML = l.map(r => `<figure class="resena">
+    <div class="est" role="img" aria-label="${Number(r.estrellas)} de 5 estrellas">${'★'.repeat(r.estrellas)}${'☆'.repeat(5 - r.estrellas)}</div>
+    <blockquote>${esc(r.texto)}</blockquote><button type="button" class="leer" hidden>Leer más</button>
+    <figcaption>${esc(r.nombre)}<small>Reseña de Google</small></figcaption></figure>`).join('');
+  sec.hidden = false;
+  $$('.resena', sec).forEach(f => {
+    const t = $('blockquote', f), b = $('.leer', f);
+    b.hidden = t.scrollHeight <= t.clientHeight + 2;
+    b.onclick = () => { b.textContent = f.classList.toggle('abierta') ? 'Leer menos' : 'Leer más'; };
+  });
+}
+
 /* ---- formulario de contacto -> Firestore (colección solicitudes) ---- */
 export async function enviarSolicitud(datos) {
   const d = { nombre: String(datos.nombre || '').trim(), estado: 'Nueva', alta: new Date().toISOString() };
