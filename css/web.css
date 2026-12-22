@@ -126,7 +126,12 @@ img{max-width:100%}
 .member .ph .logo{transform:scale(.62)}
 .member h4{font-family:"Roboto Condensed",Arial,sans-serif;font-size:19px;color:#222;margin:0 0 4px}
 .member div{font-size:14px;color:#444;line-height:1.5}
-.servicios{display:block;width:100%;max-width:1344px;height:auto;margin:0 auto}
+.servicios{background:#fbf6ea;overflow:hidden;position:relative}
+.servicios img{display:block;width:100%;max-width:1344px;height:auto;margin:0 auto;position:relative;z-index:1}
+/* en pantallas más anchas que la imagen, el mismo fondo sigue a los lados (1px por debajo de ella) */
+@media(min-width:1345px){.servicios::before,.servicios::after{content:"";position:absolute;top:0;width:640px;height:756px}
+.servicios::before{right:calc(50% + 671px);background:url("../img/servicios-izq.jpg")}
+.servicios::after{left:calc(50% + 671px);background:url("../img/servicios-der.jpg")}}
 .cform{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px 30px;padding-bottom:60px}
 .cform h3{font-family:"Roboto Condensed",Arial,sans-serif;font-weight:400;font-size:24px;color:#222;margin:0}
 .cform .c1{grid-column:1}.cform .c23{grid-column:2/4}.cform .all{grid-column:1/-1}
