@@ -18,7 +18,7 @@ const IDIOMAS = ['', 'Español', 'Inglés', 'Francés', 'Alemán', 'Italiano', '
 const ORIGENES = ['', 'Web', 'Idealista', 'Fotocasa', 'Teléfono', 'Oficina', 'Cartel', 'Referido', 'Otro'];
 const CERTS = ['', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'En trámite', 'Exento'];
 const EST_DEM = ['En proceso', 'Visitando', 'Negociando', 'Cerrada', 'Descartada'];
-const CAMPOS_WEB = ['ref', 'titulo', 'tipo', 'estado', 'en_venta', 'en_alquiler', 'en_traspaso', 'precio_venta', 'precio_alquiler', 'precio_traspaso', 'exclusiva', 'etiqueta', 'etiqueta_color', 'provincia', 'poblacion', 'zona', 'planta', 'm2_construidos', 'm2_utiles', 'habitaciones', 'banos', 'anio', 'ascensor', 'garaje', 'terraza', 'piscina', 'aire', 'trastero', 'balcon', 'cert_energetica', 'descripcion'];
+const CAMPOS_WEB = ['ref', 'titulo', 'tipo', 'estado', 'en_venta', 'en_alquiler', 'en_traspaso', 'precio_venta', 'precio_alquiler', 'precio_traspaso', 'exclusiva', 'etiqueta', 'etiqueta_color', 'provincia', 'poblacion', 'zona', 'planta', 'm2_construidos', 'm2_utiles', 'habitaciones', 'banos', 'anio', 'ascensor', 'garaje', 'terraza', 'piscina', 'aire', 'trastero', 'balcon', 'cert_energetica', 'num_plaza', 'descripcion'];
 const CLAVES_WEB = ['empresa', 'telefono', 'email', 'direccion', 'cp_ciudad', 'equipo', 'equipo_centrado', 'servicios', 'hero_imagen', 'hero_titulo', 'hero_subtitulo', 'banner_venta', 'banner_nosotros', 'banner_servicios', 'banner_contacto'];
 const NOMBRES = {'troiayo@gmail.com': 'César', 'carlosaraujo@e-unna.com': 'Carlos'}; // nombre que aparece en los comentarios; si falta, se usa el correo
 
@@ -180,6 +180,7 @@ async function sincronizarWeb(i) {
   if (saleEnWeb(i)) {
     const pub = {id: i.id, fotos: i.fotos || []};
     CAMPOS_WEB.forEach(k => pub[k] = i[k] ?? null);
+    if (i.tipo !== 'Plaza de garaje') pub.num_plaza = null;
     await setDoc(r, pub);
   } else await deleteDoc(r);
 }
