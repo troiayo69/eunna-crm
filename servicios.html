@@ -6,45 +6,33 @@
 <title>Servicios - E-UNNA</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23fff'/%3E%3Ctext x='16' y='25' font-family='Arial Black,Arial' font-weight='900' font-size='26' fill='%23f57c00' text-anchor='middle'%3EE%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Open+Sans:wght@400;600;700&family=Roboto+Condensed:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Open+Sans:wght@400;600;700&family=Roboto+Condensed:wght@400;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/web.css">
 </head>
 <body>
 <div id="site-header"></div>
 
 <section class="banner" id="banner"></section>
-<section class="section"><div class="wrap">
-  <h2 class="h-sec">Servicios</h2>
-  <div class="servs" id="servs"></div>
-</div></section>
+<section class="servicios">
+  <h2>Nuestros servicios</h2>
+  <div class="adorno" aria-hidden="true"></div>
+  <div class="servs">
+    <article class="serv"><img src="img/servicios/valoracion.jpg" alt="" width="266" height="260">
+      <h3>Valoración de inmuebles</h3><p>Tasamos su propiedad con rigor y conocimiento real del mercado para garantizar el mejor precio.</p></article>
+    <article class="serv"><img src="img/servicios/financiacion.jpg" alt="" width="266" height="260">
+      <h3>Financiación</h3><p>Le ayudamos a conseguir las mejores condiciones hipotecarias adaptadas a su perfil.</p></article>
+    <article class="serv"><img src="img/servicios/asesoramiento.jpg" alt="" width="266" height="260">
+      <h3>Asesoramiento profesional</h3><p>Guía experta, jurídica y comercial en cada etapa del proceso de compra o venta.</p></article>
+    <article class="serv"><img src="img/servicios/interiorismo.jpg" alt="" width="266" height="260">
+      <h3>Interiorismo y reformas</h3><p>Transformamos espacios para maximizar su valor y adaptarlos a sus necesidades.</p></article>
+  </div>
+</section>
 <div id="site-footer"></div>
 <script type="module">
-import { cargarConfig, cabecera, pie, CFG, $, esc, foto, fondo } from './js/web.js';
+import { cargarConfig, cabecera, pie, CFG, $, fondo } from './js/web.js';
 (async () => {
   await cargarConfig(); cabecera('servicios'); pie();
   fondo($('#banner'), CFG.banner_servicios, 'img/banner_servicios.jpg');
-  // Los mismos 7 servicios, textos e iconos que la web original e-unna.com.
-  const I = p => `<span class="sico"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg></span>`;
-  const ICO = {
-    eur: '<path d="M17 6.5A6.5 6.5 0 1 0 17 17.5M4 10h9M4 14h9"/>',
-    reloj: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
-    casa: '<path d="M3 11.5 12 4l9 7.5M5.5 10v10h5v-6h3v6h5V10"/>',
-    lupa: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.5-4.5"/>',
-    tarjeta: '<rect x="2.5" y="5.5" width="19" height="13" rx="2"/><path d="M2.5 10h19M6 15h4"/>',
-    documento: '<path d="M14 3H6.5v18h11V6.5zM14 3v3.5h3.5M9 11h6M9 14.5h6M9 18h4"/>',
-    brocha: '<path d="M19.5 3.5 11 12M8.5 13.5c-2 0-3.5 1.5-3.5 3.5 0 1.5-1 2.5-2 3 3 1 7 .5 8-2.5.5-1.5-.5-3.5-2.5-4z"/>',
-  };
-  const SERVICIOS = [
-    ['eur', 'Valoraciones gratuitas de su inmueble', 'Le valoramos gratuitamente su piso teniendo en cuenta factores técnicos, comparativos y de mercado.'],
-    ['reloj', 'Alquiler garantizado', 'Buscamos un perfil de inquilino acorde con sus expectativas económicas y con las máximas garantías.'],
-    ['casa', 'Venta de inmuebles', 'Gestionamos la venta de su inmueble desde el inicio hasta la firma de escritura pública ante notario. Nos encargamos de todo.'],
-    ['lupa', 'Personal shopper inmobiliario', 'Encontraremos para usted un inmueble acorde con sus preferencias, ya sea para comprar o alquilar.'],
-    ['tarjeta', 'Financiación', 'Nuestros expertos agentes financieros buscarán la mejor hipoteca del mercado para su perfil.'],
-    ['documento', 'Certificados', 'Tramitamos Cédulas de Habitabilidad, Certificados Energéticos e Inspecciones Técnicas de Edificios.'],
-    ['brocha', 'Interiorismo y reformas', '¿Le ha gustado un inmueble pero no tiene claro el coste de su reforma y decoración? Nuestros Arquitectos traducirán sus ideas en un presupuesto y le asesorarán en cómo ejecutarlo.'],
-  ];
-  const item = ([ico, t, p]) => `<div class="serv">${I(ICO[ico])}<div><h3>${esc(t)}</h3><p>${esc(p)}</p></div></div>`;
-  $('#servs').innerHTML = `<div class="scol izq">${SERVICIOS.slice(0, 4).map(item).join('')}</div><div class="scol">${SERVICIOS.slice(4).map(item).join('')}</div>`;
 })();
 </script>
 </body>
